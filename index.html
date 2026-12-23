@@ -37,11 +37,15 @@
       margin-bottom: 14px;
     }
     .toolbar {
-      display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; justify-content: space-between;
+      display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: center; justify-content: space-between;
       margin-bottom: 12px;
     }
     .toolbar-left {
       display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+    }
+    .toolbar-right {
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+      flex: 1 1 430px; justify-content: flex-end;
     }
     .seg {
       display: inline-flex; background: var(--panel-2); border-radius: 10px; padding: 3px; gap: 3px;
@@ -54,23 +58,31 @@
     .seg button.active {
       background: var(--accent); color: #06131d;
     }
-    .btn { background: var(--panel-2); color: var(--text); border: 1px solid var(--line); }
+    .btn {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--line);
+      white-space: nowrap;
+    }
+    .btn.active {
+      background: var(--accent); color: #06131d; border-color: var(--accent);
+    }
 
+    /* 退休金工具風格滑桿（鎖死 7 檔、無下方刻度、右側膠囊顯示） */
     .slider-card {
       background: var(--panel-2);
       border: 1px solid var(--line);
       border-radius: 12px;
-      padding: 12px 14px;
-      flex: 1 1 420px;
+      padding: 10px 14px;
+      flex: 1 1 320px;
+      max-width: 520px;
     }
     .slider-head {
       display: flex; justify-content: space-between; align-items: center;
-      margin-bottom: 10px; gap: 8px;
+      margin-bottom: 8px; gap: 8px;
     }
     .slider-title { font-size: 13px; font-weight: 700; color: var(--text); }
     .slider-sub { font-size: 12px; color: var(--muted); }
     .slider-row {
-      display: flex; align-items: center; gap: 14px;
+      display: flex; align-items: center; gap: 12px;
     }
     input[type="range"].range-locked {
       --pct: 33.33%;
@@ -109,14 +121,14 @@
     }
     .range-badge {
       flex: 0 0 auto;
-      min-width: 84px;
+      min-width: 82px;
       text-align: center;
-      padding: 8px 14px;
+      padding: 7px 13px;
       border-radius: 999px;
       background: rgba(56, 189, 248, 0.14);
       border: 1px solid rgba(56, 189, 248, 0.35);
       color: #7dd3fc;
-      font-size: 14px;
+      font-size: 13px;
       font-weight: 700;
       letter-spacing: 0.4px;
     }
@@ -139,9 +151,68 @@
       width: 100%; background: var(--bg); color: var(--text);
       border: 1px solid var(--line); border-radius: 8px; padding: 7px 8px; font-size: 13px;
     }
+
+    /* 簡報模式收合 */
+    body.present-mode .slots,
+    body.present-mode #divSeg,
+    body.present-mode #reloadBtn,
+    body.present-mode .slider-sub {
+      display: none;
+    }
+    body.present-mode .slider-card {
+      max-width: none;
+      flex: 1 1 360px;
+    }
+
     .chart-box { position: relative; width: 100%; }
-    canvas.line-canvas { display: block; width: 100%; height: 430px; background: #0d1420; border-radius: 10px; }
+    canvas.line-canvas {
+      display: block; width: 100%; height: 430px;
+      background: #0d1420; border-radius: 10px; cursor: crosshair; touch-action: manipulation;
+    }
     canvas.bar-canvas { display: block; width: 100%; height: 320px; background: #0d1420; border-radius: 10px; }
+
+    /* 點選線圖跳出的明細小框框 */
+    .inspect-pop {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      min-width: 240px;
+      max-width: min(360px, calc(100% - 28px));
+      background: rgba(15, 23, 36, 0.96);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 12px;
+      padding: 10px 12px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+      z-index: 10;
+      backdrop-filter: blur(6px);
+    }
+    .inspect-pop[hidden] { display: none; }
+    .inspect-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding-bottom: 6px; margin-bottom: 8px;
+      border-bottom: 1px solid var(--line);
+      font-size: 13px; font-weight: 700; color: var(--text);
+    }
+    .inspect-close {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      border: 0;
+      width: 24px; height: 24px; border-radius: 6px;
+      font-size: 16px; line-height: 1; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .inspect-rows {
+      display: flex; flex-direction: column; gap: 5px;
+      font-size: 13px; font-weight: 600;
+    }
+    .inspect-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .inspect-left {
+      display: flex; align-items: center; gap: 7px; min-width: 0;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+
     .section-title {
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline;
       gap: 8px; margin-bottom: 10px;
@@ -191,7 +262,7 @@
   <div class="wrap">
     <div class="top">
       <h1>漲跌幅走勢對比</h1>
-      <div class="meta" id="metaText">載入資料中…</div>
+      <div class="meta" id="metaText">原幣漲跌幅 ｜ 區間：1 年 ｜ 最新資料時間 (UTC+8) 載入中…</div>
     </div>
 
     <div class="card">
@@ -208,24 +279,27 @@
           <button type="button" class="btn" id="reloadBtn">重新讀取</button>
         </div>
 
-        <div class="slider-card">
-          <div class="slider-head">
-            <span class="slider-title">比較區間滑桿</span>
-            <span class="slider-sub">固定 7 檔滑動，走勢與高低柱狀圖同步更新</span>
+        <div class="toolbar-right">
+          <div class="slider-card">
+            <div class="slider-head">
+              <span class="slider-title">比較區間滑桿</span>
+              <span class="slider-sub">固定 7 檔滑動</span>
+            </div>
+            <div class="slider-row">
+              <input
+                type="range"
+                id="rangeSlider"
+                class="range-locked"
+                min="0"
+                max="6"
+                step="1"
+                value="2"
+                aria-label="比較區間滑桿"
+              />
+              <span class="range-badge" id="rangeBadge">1 年</span>
+            </div>
           </div>
-          <div class="slider-row">
-            <input
-              type="range"
-              id="rangeSlider"
-              class="range-locked"
-              min="0"
-              max="6"
-              step="1"
-              value="2"
-              aria-label="比較區間滑桿"
-            />
-            <span class="range-badge" id="rangeBadge">1 年</span>
-          </div>
+          <button type="button" class="btn" id="presentBtn" aria-pressed="false">簡報模式</button>
         </div>
       </div>
       <div class="slots" id="slotGrid"></div>
@@ -234,6 +308,13 @@
     <div class="card">
       <div class="chart-box">
         <canvas id="chartCanvas" class="line-canvas"></canvas>
+        <div class="inspect-pop" id="inspectPop" hidden>
+          <div class="inspect-head">
+            <span id="inspectDate">日期明細</span>
+            <button type="button" class="inspect-close" id="inspectClose" aria-label="關閉明細">&times;</button>
+          </div>
+          <div class="inspect-rows" id="inspectRows"></div>
+        </div>
       </div>
       <div class="legend" id="legendBar"></div>
       <div class="warn-list" id="warnList"></div>
@@ -266,7 +347,7 @@
       "#f472b6", // D 粉紅
       "#a855f7", // E 紫
       "#ef4444", // F 正紅
-      "#06b6d4", // G 青藍（偏藍）
+      "#06b6d4", // G 青藍
       "#fde047"  // H 亮檸檬黃
     ];
     const SLOT_LABELS = ["標的A", "標的B", "標的C", "標的D", "標的E", "標的F", "標的G", "標的H"];
@@ -317,6 +398,7 @@
       { id: "00981A.TW", group: "台股主動式ETF", styleTag: "主動", label: "00981A 統一台股增長主動式ETF", symbol: "00981A.TW" },
       { id: "00982A.TW", group: "台股主動式ETF", styleTag: "主動", label: "00982A 群益台灣精選強棒主動式ETF", symbol: "00982A.TW" },
 
+      { id: "DIA", group: "美股被動式ETF", styleTag: "被動", label: "DIA SPDR道瓊工業平均ETF", symbol: "DIA" },
       { id: "VOO", group: "美股被動式ETF", styleTag: "被動", label: "VOO 先鋒標普500", symbol: "VOO" },
       { id: "SPY", group: "美股被動式ETF", styleTag: "被動", label: "SPY SPDR標普500", symbol: "SPY" },
       { id: "IVV", group: "美股被動式ETF", styleTag: "被動", label: "IVV iShares核心標普500", symbol: "IVV" },
@@ -345,13 +427,36 @@
       mode: "perf",
       divMode: "adj",
       rangeIndex: 2,
-      slots: ["00919.TW", "00878.TW", "0050.TW", "VOO", "NONE", "NONE", "NONE", "NONE"],
+      presentMode: false,
+      selectedDate: null,
+      slots: ["00919.TW", "00878.TW", "0050.TW", "DIA", "NONE", "NONE", "NONE", "NONE"],
       data: { updatedAt: null, items: {} },
-      fetchError: ""
+      fetchError: "",
+      chartGeom: null,
+      activeItems: []
     };
 
     function currentRange() {
       return RANGE_STEPS[state.rangeIndex] || RANGE_STEPS[2];
+    }
+
+    function formatUtc8Minute(isoStr) {
+      if (!isoStr) return "未同步";
+      const dt = new Date(isoStr);
+      if (Number.isNaN(dt.getTime())) return String(isoStr).slice(0, 16);
+      const parts = new Intl.DateTimeFormat("sv-SE", {
+        timeZone: "Asia/Taipei",
+        year: "numeric", month: "2-digit", day: "2-digit",
+        hour: "2-digit", minute: "2-digit", hour12: false
+      }).formatToParts(dt);
+      const map = Object.fromEntries(parts.map(p => [p.type, p.value]));
+      return `${map.year}-${map.month}-${map.day} ${map.hour}:${map.minute}`;
+    }
+
+    function formatZhDate(dateStr) {
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr || "");
+      if (!m) return dateStr || "";
+      return `${Number(m[1])}年${Number(m[2])}月${Number(m[3])}日`;
     }
 
     function syncSliderUI() {
@@ -422,7 +527,7 @@
           }
           sel.appendChild(og);
         }
-        sel.addEventListener("change", () => { state.slots[i] = sel.value; render(); });
+        sel.addEventListener("change", () => { state.slots[i] = sel.value; state.selectedDate = null; render(); });
         div.appendChild(head);
         div.appendChild(sel);
         grid.appendChild(div);
@@ -492,6 +597,7 @@
         }
         active.push({ idx, label: SLOT_LABELS[idx], color: COLORS[idx], meta, series });
       });
+      state.activeItems = active;
 
       let maxAbs = 0;
       active.forEach(a => a.series.pct.forEach(v => {
@@ -506,14 +612,46 @@
       drawWarnings(missingRows);
       drawStats(active);
       drawExtBarChart(active);
+      renderInspectPopover();
 
-      const modeDesc = state.mode === "perf"
-        ? `績效（${state.divMode === "adj" ? "含息還原" : "不含息還原"}）`
-        : "淨值（收盤價）";
+      const timeText = formatUtc8Minute(state.data.updatedAt);
       document.getElementById("metaText").textContent =
-        `模式：${modeDesc}｜區間：${range.label}（自 ${cutDate}）｜最新資料日：${latestAsOf || "無"}｜更新時間：${state.data.updatedAt || "未同步"}`;
+        `原幣漲跌幅 ｜ 區間：${range.label} ｜ 最新資料時間 (UTC+8) ${timeText}`;
       document.getElementById("extRangeText").textContent =
         `區間：${range.label}（自 ${cutDate} 起算 0%）`;
+    }
+
+    function renderInspectPopover() {
+      const pop = document.getElementById("inspectPop");
+      if (!state.selectedDate || !state.activeItems.length || !state.chartGeom) {
+        pop.hidden = true;
+        return;
+      }
+      const allDates = state.chartGeom.allDates;
+      let targetDate = state.selectedDate;
+      if (!allDates.includes(targetDate)) {
+        targetDate = allDates[allDates.length - 1];
+        state.selectedDate = targetDate;
+      }
+
+      document.getElementById("inspectDate").textContent = formatZhDate(targetDate);
+      const rows = state.activeItems.map(a => {
+        const idx = a.series.dates.indexOf(targetDate);
+        const valText = idx >= 0
+          ? `${a.series.pct[idx] >= 0 ? "+" : ""}${a.series.pct[idx].toFixed(1)}%`
+          : "無資料";
+        return `
+          <div class="inspect-row" style="color:${a.color};">
+            <span class="inspect-left">
+              <span class="swatch" style="background:${a.color};"></span>
+              <span>${a.label}</span>
+            </span>
+            <span>${valText}</span>
+          </div>
+        `;
+      });
+      document.getElementById("inspectRows").innerHTML = rows.join("");
+      pop.hidden = false;
     }
 
     function drawWarnings(missingRows) {
@@ -561,10 +699,11 @@
         ctx.fillStyle = isZero ? "#ffffff" : "#93a4bc";
         ctx.fillText(`${t > 0 ? "+" : ""}${Math.round(t)}%`, pad.left - 8, y);
       }
-      if (!active.length) return;
+      if (!active.length) { state.chartGeom = null; return; }
 
       const allDates = [...new Set(active.flatMap(a => a.series.dates))].sort();
       const xOf = i => pad.left + (allDates.length <= 1 ? 0 : (i / (allDates.length - 1)) * plotW);
+      state.chartGeom = { allDates, pad, plotW, plotH, xOf };
 
       ctx.fillStyle = "#93a4bc";
       ctx.textAlign = "center";
@@ -573,6 +712,17 @@
       for (let k = 0; k < labelCount; k++) {
         const idx = Math.round((k / Math.max(1, labelCount - 1)) * (allDates.length - 1));
         ctx.fillText(allDates[idx], xOf(idx), H - pad.bottom + 10);
+      }
+
+      if (state.selectedDate && allDates.includes(state.selectedDate)) {
+        const selIdx = allDates.indexOf(state.selectedDate);
+        const sx = xOf(selIdx);
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = "rgba(56, 189, 248, 0.85)";
+        ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(sx, pad.top); ctx.lineTo(sx, H - pad.bottom); ctx.stroke();
+        ctx.restore();
       }
 
       for (const item of active) {
@@ -587,6 +737,13 @@
           if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
         });
         ctx.stroke();
+
+        if (state.selectedDate && map.has(state.selectedDate)) {
+          const sx = xOf(allDates.indexOf(state.selectedDate));
+          const sy = yOf(map.get(state.selectedDate));
+          ctx.fillStyle = item.color;
+          ctx.beginPath(); ctx.arc(sx, sy, 4, 0, Math.PI * 2); ctx.fill();
+        }
       }
     }
 
@@ -697,6 +854,31 @@
       }
       render();
     }
+
+    document.getElementById("chartCanvas").addEventListener("pointerdown", e => {
+      if (!state.chartGeom || !state.chartGeom.allDates.length) return;
+      const rect = e.currentTarget.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const { allDates, pad, plotW } = state.chartGeom;
+      const clampedX = Math.max(pad.left, Math.min(pad.left + plotW, x));
+      const ratio = plotW <= 0 ? 0 : (clampedX - pad.left) / plotW;
+      const idx = Math.round(ratio * (allDates.length - 1));
+      state.selectedDate = allDates[idx];
+      render();
+    });
+
+    document.getElementById("inspectClose").addEventListener("click", () => {
+      state.selectedDate = null;
+      render();
+    });
+
+    document.getElementById("presentBtn").addEventListener("click", e => {
+      state.presentMode = !state.presentMode;
+      document.body.classList.toggle("present-mode", state.presentMode);
+      e.currentTarget.classList.toggle("active", state.presentMode);
+      e.currentTarget.setAttribute("aria-pressed", String(state.presentMode));
+      render();
+    });
 
     document.querySelectorAll("#modeSeg button").forEach(btn => {
       btn.addEventListener("click", () => {
