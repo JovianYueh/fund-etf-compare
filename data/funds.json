@@ -1,1 +1,21 @@
-
+{
+  "updatedAt": "2026-12-24T04:00:00+08:00",
+  "items": {
+    "FUND_ALLIANZ_INC_AM": {
+      "currency": "USD",
+      "asOf": "2026-12-23",
+      "series": [
+        { "date": "2026-11-23", "close": 8.42, "adjClose": 8.48 },
+        { "date": "2026-12-23", "close": 8.55, "adjClose": 8.66 }
+      ]
+    },
+    "FUND_AB_US_GROWTH_AP": {
+      "currency": "USD",
+      "asOf": "2026-12-23",
+      "series": [
+        { "date": "2026-11-23", "close": 42.1, "adjClose": 42.1 },
+        { "date": "2026-12-23", "close": 43.2, "adjClose": 43.5 }
+      ]
+    }
+  }
+}
