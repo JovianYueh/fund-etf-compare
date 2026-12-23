@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>基金 / ETF 績效與回撤對比（MVP）</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #e2e8f0; margin: 0; padding: 20px; }
+    .bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 16px; }
+    select, button { background: #1e293b; color: #f8fafc; border: 1px solid #334155; border-radius: 8px; padding: 8px 12px; font-size: 14px; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 14px; }
+    .muted { color: #94a3b8; font-size: 13px; }
+    canvas { width: 100%; height: 380px; background: #111827; border: 1px solid #334155; border-radius: 12px; display: block; }
+  </style>
+</head>
+<body>
+  <h2 style="margin:0 0 12px;">績效與最大回撤對比（MVP）</h2>
+  <div class="bar">
+    <label>標的 A：<select id="symA"></select></label>
+    <label>標的 B：<select id="symB"></select></label>
+    <label>區間：
+      <select id="range">
+        <option value="63">近 3 個月</option>
+        <option value="126" selected>近 6 個月</option>
+        <option value="252">近 1 年</option>
+      </select>
+    </label>
+    <button id="reloadBtn" type="button">重新讀取</button>
+    <span id="meta" class="muted"></span>
+  </div>
+
+  <div class="cards" id="stats"></div>
+  <canvas id="chart" width="1100" height="420"></canvas>
+
+  <script>
+    let DATA = null;
+
+    function getSeries(sym, days) {
+      const item = DATA.items[sym];
+      if (!item || !item.series?.length) return [];
+      const sliced = item.series.slice(-days);
+      const base = sliced[0].adjClose ?? sliced[0].close;
+      if (!base) return [];
+      return sliced.map(p => ({
+        date: p.date,
+        ret: ((p.adjClose ?? p.close) / base - 1) * 100,
+        val: p.adjClose ?? p.close
+      }));
+    }
+
+    function calcStats(series) {
+      if (!series.length) return { total: 0, mdd: 0, asOf: "-" };
+      const total = series[series.length - 1].ret;
+      let peak = -Infinity, mdd = 0;
+      for (const p of series) {
+        if (p.val > peak) peak = p.val;
+        const dd = (p.val / peak - 1) * 100;
+        if (dd < mdd) mdd = dd;
+      }
+      return { total, mdd, asOf: series[series.length - 1].date };
+    }
+
+    function drawChart(a, b, symA, symB) {
+      const canvas = document.getElementById("chart");
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width, h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const all = [...a.map(x => x.ret), ...b.map(x => x.ret), 0];
+      const minV = Math.min(...all), maxV = Math.max(...all);
+      const pad = 44;
+
+      const toY = v => h - pad - ((v - minV) / (maxV - minV || 1)) * (h - pad * 2);
+      const drawLine = (series, color) => {
+        if (!series.length) return;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        series.forEach((p, i) => {
+          const x = pad + (i / Math.max(series.length - 1, 1)) * (w - pad * 2);
+          const y = toY(p.ret);
+          i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+      };
+
+      // 0% 基準線
+      ctx.strokeStyle = "#475569";
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      ctx.moveTo(pad, toY(0));
+      ctx.lineTo(w - pad, toY(0));
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      drawLine(a, "#38bdf8");
+      drawLine(b, "#f59e0b");
+
+      ctx.fillStyle = "#cbd5e1";
+      ctx.font = "13px sans-serif";
+      ctx.fillText(`A: ${symA} (藍)  |  B: ${symB} (橘)  |  起點歸一化 0%`, pad, 24);
+    }
+
+    function render() {
+      if (!DATA || !DATA.items) return;
+      const symA = document.getElementById("symA").value;
+      const symB = document.getElementById("symB").value;
+      const days = Number(document.getElementById("range").value);
+
+      const sA = getSeries(symA, days);
+      const sB = getSeries(symB, days);
+      const stA = calcStats(sA);
+      const stB = calcStats(sB);
+
+      document.getElementById("meta").textContent =
+        `資料更新：${DATA.updatedAt ? DATA.updatedAt.slice(0, 10) : "尚未更新"}`;
+
+      document.getElementById("stats").innerHTML = `
+        <div class="card">
+          <div class="muted">標的 A · ${symA}（截至 ${stA.asOf}）</div>
+          <div style="font-size:22px;margin-top:6px;">報酬 ${stA.total.toFixed(2)}%</div>
+          <div class="muted">最大回撤 ${stA.mdd.toFixed(2)}%</div>
+        </div>
+        <div class="card">
+          <div class="muted">標的 B · ${symB}（截至 ${stB.asOf}）</div>
+          <div style="font-size:22px;margin-top:6px;">報酬 ${stB.total.toFixed(2)}%</div>
+          <div class="muted">最大回撤 ${stB.mdd.toFixed(2)}%</div>
+        </div>
+      `;
+      drawChart(sA, sB, symA, symB);
+    }
+
+    async function loadData() {
+      const res = await fetch("./data/prices.json?t=" + Date.now());
+      DATA = await res.json();
+      const keys = Object.keys(DATA.items || {});
+      const selA = document.getElementById("symA");
+      const selB = document.getElementById("symB");
+      if (!keys.length) {
+        document.getElementById("meta").textContent = "data/prices.json 目前是空的，先跑一次 GitHub Actions";
+        return;
+      }
+      selA.innerHTML = keys.map(k => `<option value="${k}">${k}</option>`).join("");
+      selB.innerHTML = keys.map((k, i) => `<option value="${k}" ${i === 1 ? "selected" : ""}>${k}</option>`).join("");
+      render();
+    }
+
+    document.getElementById("symA").addEventListener("change", render);
+    document.getElementById("symB").addEventListener("change", render);
+    document.getElementById("range").addEventListener("change", render);
+    document.getElementById("reloadBtn").addEventListener("click", loadData);
+    loadData();
+  </script>
+</body>
+</html>
