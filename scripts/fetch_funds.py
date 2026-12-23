@@ -5,16 +5,16 @@ from pathlib import Path
 import urllib.request
 
 FUNDS = {
-    "FUND_AB_TECH_A": ("B03,009", "USD"),
-    "FUND_AB_HEALTH_A": ("B03,044", "USD"),
-    "FUND_ALLIANZ_TW_TECH": ("A36004", "TWD"),
-    "FUND_ALLIANZ_TW_DAM": ("A36001", "TWD"),
-    "FUND_AB_US_GROWTH_A": ("B03,029", "USD"),
-    "FUND_ALLIANZ_INC_AT": ("B20,074", "USD"),
-    "FUND_AB_US_GROWTH_AP": ("B030870", "USD"),
-    "FUND_AB_MULTI_AI": ("A2UJZHX", "USD"),
-    "FUND_ALLIANZ_INC_AM": ("B20,073", "USD"),
-    "FUND_JPM_MULTI_USDH": ("B080291", "USD"),
+    "FUND_AB_TECH_A": (["B03,009"], "USD"),
+    "FUND_AB_HEALTH_A": (["B03,044"], "USD"),
+    "FUND_ALLIANZ_TW_TECH": (["A36004"], "TWD"),
+    "FUND_ALLIANZ_TW_DAM": (["A36001"], "TWD"),
+    "FUND_AB_US_GROWTH_A": (["B03,029"], "USD"),
+    "FUND_ALLIANZ_INC_AT": (["B20,074"], "USD"),
+    "FUND_AB_US_GROWTH_AP": (["B030870", "B03,087"], "USD"),
+    "FUND_AB_MULTI_AI": (["A2UJZHX"], "USD"),
+    "FUND_ALLIANZ_INC_AM": (["B20,073"], "USD"),
+    "FUND_JPM_MULTI_USDH": (["B080291"], "USD"),
 }
 
 OUT_PATH = Path("data/funds.json")
@@ -82,42 +82,65 @@ def main():
 
     existing_items = existing.get("items") if isinstance(existing.get("items"), dict) else {}
     now_tw = datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")
-
-    # 拉 5 年起算，讓拉局部時間軸時比較不容易踩到起點斷層
-    start_at = int(time.time()) - 5 * 365 * 86400
+    start_at = int(time.time()) - 6 * 365 * 86400
     new_items = dict(existing_items)
     ok_count = 0
 
-    for key, (cnyes_id, currency) in FUNDS.items():
+    for key, (id_candidates, currency) in FUNDS.items():
         prev_entry = new_items.get(key) if isinstance(new_items.get(key), dict) else {}
         prev_series = prev_entry.get("series") if isinstance(prev_entry.get("series"), list) else []
 
-        try:
-            series = fetch_fund_history(cnyes_id, start_at=start_at, by="d")
-            mode = "d"
-            if len(series) < 10:
-                weekly = fetch_fund_history(cnyes_id, start_at=start_at, by="w")
-                if len(weekly) > len(series):
-                    series = weekly
-                    mode = "w"
+        best_series = []
+        best_mode = "d"
+        best_id = id_candidates[0]
 
-            if series:
-                combined = merge_series(prev_series, series)
-                new_items[key] = {
-                    "currency": prev_entry.get("currency") or currency,
-                    "asOf": combined[-1]["date"],
-                    "series": combined,
-                }
-                ok_count += 1
-                warn = " [WARN:SHORT]" if len(combined) < 30 else ""
-                print(f"[OK:{mode}] {key} ({cnyes_id}): {len(combined)} pts{warn}")
-            elif prev_series:
-                print(f"[SKIP] {key} ({cnyes_id}): empty response, keep existing ({len(prev_series)} pts)")
-            else:
-                print(f"[EMPTY] {key} ({cnyes_id}): no data")
-        except Exception as e:
-            print(f"[ERR] {key} ({cnyes_id}): {e}, keep existing")
-        time.sleep(0.5)
+        for cid in id_candidates:
+            for mode in ("d", "w", "m"):
+                try:
+                    series = fetch_fund_history(cid, start_at=start_at, by=mode)
+                except Exception:
+                    series = []
+                if len(series) > len(best_series):
+                    best_series = series
+                    best_mode = mode
+                    best_id = cid
+                if len(best_series) >= 30:
+                    break
+                time.sleep(0.25)
+            if len(best_series) >= 30:
+                break
+
+        if best_series:
+            combined = merge_series(prev_series, best_series)
+            if len(prev_series) >= 30 and len(best_series) < 10:
+                print(
+                    f"[KEEP_LONG] {key} ({best_id}): api={len(best_series)} pts, keep={len(prev_series)} pts"
+                )
+                continue
+
+            new_items[key] = {
+                "currency": prev_entry.get("currency") or currency,
+                "inceptionFrom": combined[0]["date"],
+                "asOf": combined[-1]["date"],
+                "series": combined,
+            }
+            ok_count += 1
+            tag = " [SHORT_HISTORY]" if len(combined) < 30 else ""
+            print(
+                f"[OK:{best_mode}] {key} ({best_id}): {len(combined)} pts "
+                f"({combined[0]['date']} ~ {combined[-1]['date']}){tag}"
+            )
+        elif prev_series:
+            new_items[key] = {
+                "currency": prev_entry.get("currency") or currency,
+                "inceptionFrom": prev_series[0].get("date", ""),
+                "asOf": prev_series[-1].get("date", ""),
+                "series": prev_series,
+            }
+            print(f"[KEEP] {key}: empty response, keep {len(prev_series)} pts")
+        else:
+            print(f"[EMPTY] {key}: no data")
+        time.sleep(0.4)
 
     output = {
         "updatedAt": now_tw,
