@@ -5,16 +5,16 @@ from pathlib import Path
 import urllib.request
 
 FUNDS = {
-    "FUND_AB_TECH_A": "B03,009",
-    "FUND_AB_HEALTH_A": "B03,044",
-    "FUND_ALLIANZ_TW_TECH": "A36004",
-    "FUND_ALLIANZ_TW_DAM": "A36001",
-    "FUND_AB_US_GROWTH_A": "B03,029",
-    "FUND_ALLIANZ_INC_AT": "B20,074",
-    "FUND_AB_US_GROWTH_AP": "B030870",
-    "FUND_AB_MULTI_AI": "A2UJZHX",
-    "FUND_ALLIANZ_INC_AM": "B20,073",
-    "FUND_JPM_MULTI_USDH": "B080291",
+    "FUND_AB_TECH_A": ("B03,009", "USD"),
+    "FUND_AB_HEALTH_A": ("B03,044", "USD"),
+    "FUND_ALLIANZ_TW_TECH": ("A36004", "TWD"),
+    "FUND_ALLIANZ_TW_DAM": ("A36001", "TWD"),
+    "FUND_AB_US_GROWTH_A": ("B03,029", "USD"),
+    "FUND_ALLIANZ_INC_AT": ("B20,074", "USD"),
+    "FUND_AB_US_GROWTH_AP": ("B030870", "USD"),
+    "FUND_AB_MULTI_AI": ("A2UJZHX", "USD"),
+    "FUND_ALLIANZ_INC_AM": ("B20,073", "USD"),
+    "FUND_JPM_MULTI_USDH": ("B080291", "USD"),
 }
 
 OUT_PATH = Path("data/funds.json")
@@ -63,31 +63,50 @@ def main():
     if OUT_PATH.exists():
         existing = json.loads(OUT_PATH.read_text(encoding="utf-8"))
 
-    # 約 3 年前起算；若某檔較短或無日線，會自動 fallback 週線
+    existing_items = existing.get("items") if isinstance(existing.get("items"), dict) else {}
+    now_tw = datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")
+
     start_at = int(time.time()) - 3 * 365 * 86400
-    result = dict(existing)
+    new_items = dict(existing_items)
     ok_count = 0
 
-    for key, cnyes_id in FUNDS.items():
+    for key, (cnyes_id, currency) in FUNDS.items():
+        prev_entry = new_items.get(key) if isinstance(new_items.get(key), dict) else {}
+        prev_series = prev_entry.get("series") if isinstance(prev_entry.get("series"), list) else []
+
         try:
             series = fetch_fund_history(cnyes_id, start_at=start_at, by="d")
             mode = "d"
-            if not series:
-                series = fetch_fund_history(cnyes_id, start_at=start_at, by="w")
-                mode = "w"
+            if len(series) < 10:
+                weekly = fetch_fund_history(cnyes_id, start_at=start_at, by="w")
+                if len(weekly) > len(series):
+                    series = weekly
+                    mode = "w"
+
             if series:
-                result[key] = series
+                new_items[key] = {
+                    "currency": prev_entry.get("currency") or currency,
+                    "asOf": series[-1]["date"],
+                    "series": series,
+                }
                 ok_count += 1
                 print(f"[OK:{mode}] {key} ({cnyes_id}): {len(series)} pts")
-            else:
+            elif prev_series:
                 print(f"[SKIP] {key} ({cnyes_id}): empty response, keep existing")
+            else:
+                print(f"[EMPTY] {key} ({cnyes_id}): no data")
         except Exception as e:
             print(f"[ERR] {key} ({cnyes_id}): {e}, keep existing")
         time.sleep(0.5)
 
+    output = {
+        "updatedAt": now_tw,
+        "items": new_items,
+    }
+
     OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     OUT_PATH.write_text(
-        json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8"
+        json.dumps(output, ensure_ascii=False, indent=2), encoding="utf-8"
     )
     print(f"Done. Updated {ok_count}/{len(FUNDS)} funds -> {OUT_PATH}")
 
