@@ -544,8 +544,9 @@
     }
 
     function getSeriesForItem(item, cutDate) {
-      if (!item || !item.symbol) return null;
-      const entry = state.data.items?.[item.symbol];
+      if (!item || item.id === "NONE") return null;
+      const key = item.symbol || item.id;
+      const entry = state.data.items?.[key];
       if (!entry || !Array.isArray(entry.series) || entry.series.length === 0) return null;
 
       const filtered = entry.series.filter(pt => pt.date >= cutDate);
@@ -844,14 +845,34 @@
 
     async function loadData() {
       state.fetchError = "";
+      let pricesData = { updatedAt: null, items: {} };
+      let fundsData = { updatedAt: null, items: {} };
+
       try {
         const res = await fetch(`./data/prices.json?t=${Date.now()}`);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        state.data = await res.json();
+        pricesData = await res.json();
       } catch (err) {
-        state.data = { updatedAt: null, items: {} };
         state.fetchError = err.message;
       }
+
+      try {
+        const fRes = await fetch(`./data/funds.json?t=${Date.now()}`);
+        if (fRes.ok) fundsData = await fRes.json();
+      } catch (_) {}
+
+      const latestUpdatedAt = [pricesData.updatedAt, fundsData.updatedAt]
+        .filter(Boolean)
+        .sort()
+        .pop() || null;
+
+      state.data = {
+        updatedAt: latestUpdatedAt,
+        items: {
+          ...(fundsData.items || {}),
+          ...(pricesData.items || {})
+        }
+      };
       render();
     }
 
