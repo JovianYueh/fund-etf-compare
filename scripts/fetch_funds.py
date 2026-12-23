@@ -11,13 +11,25 @@ FUNDS = {
     "FUND_ALLIANZ_TW_DAM": (["A36001"], "TWD"),
     "FUND_AB_US_GROWTH_A": (["B03,029"], "USD"),
     "FUND_ALLIANZ_INC_AT": (["B20,074"], "USD"),
-    "FUND_AB_US_GROWTH_AP": (["B030870", "B03,087"], "USD"),
+    "FUND_AB_US_GROWTH_AP": (["B03,087", "B030870"], "USD"),
     "FUND_AB_MULTI_AI": (["A2UJZHX"], "USD"),
     "FUND_ALLIANZ_INC_AM": (["B20,073"], "USD"),
     "FUND_JPM_MULTI_USDH": (["B080291"], "USD"),
 }
 
 OUT_PATH = Path("data/funds.json")
+WINDOW_YEARS = 3
+
+
+def three_years_ago_start_at() -> tuple[int, str]:
+    now_tw = datetime.now(timezone.utc).astimezone()
+    try:
+        start_dt = now_tw.replace(year=now_tw.year - WINDOW_YEARS)
+    except ValueError:
+        # 2/29 閏年防呆
+        start_dt = now_tw.replace(year=now_tw.year - WINDOW_YEARS, day=28)
+    start_dt = start_dt.replace(hour=0, minute=0, second=0, microsecond=0)
+    return int(start_dt.timestamp()), start_dt.strftime("%Y-%m-%d")
 
 
 def fetch_fund_history(cnyes_id: str, start_at: int, by: str = "d"):
@@ -64,30 +76,23 @@ def fetch_fund_history(cnyes_id: str, start_at: int, by: str = "d"):
     return [by_date[d] for d in sorted(by_date.keys())]
 
 
-def merge_series(prev_series, new_series):
-    merged = {}
-    for row in prev_series or []:
-        if isinstance(row, dict) and row.get("date"):
-            merged[row["date"]] = row
-    for row in new_series or []:
-        if isinstance(row, dict) and row.get("date"):
-            merged[row["date"]] = row
-    return [merged[d] for d in sorted(merged.keys())]
-
-
 def main():
     existing = {}
     if OUT_PATH.exists():
-        existing = json.loads(OUT_PATH.read_text(encoding="utf-8"))
+        try:
+            existing = json.loads(OUT_PATH.read_text(encoding="utf-8"))
+        except Exception:
+            existing = {}
 
     existing_items = existing.get("items") if isinstance(existing.get("items"), dict) else {}
-    now_tw = datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")
-    start_at = int(time.time()) - 6 * 365 * 86400
-    new_items = dict(existing_items)
+    start_at, base_start_date = three_years_ago_start_at()
+
+    new_items = {}
     ok_count = 0
+    latest_dates = []
 
     for key, (id_candidates, currency) in FUNDS.items():
-        prev_entry = new_items.get(key) if isinstance(new_items.get(key), dict) else {}
+        prev_entry = existing_items.get(key) if isinstance(existing_items.get(key), dict) else {}
         prev_series = prev_entry.get("series") if isinstance(prev_entry.get("series"), list) else []
 
         best_series = []
@@ -111,39 +116,54 @@ def main():
                 break
 
         if best_series:
-            combined = merge_series(prev_series, best_series)
-            if len(prev_series) >= 30 and len(best_series) < 10:
-                print(
-                    f"[KEEP_LONG] {key} ({best_id}): api={len(best_series)} pts, keep={len(prev_series)} pts"
-                )
-                continue
-
+            # 過濾掉早於 3 年前基準日的點，維持同一個起跑線
+            series = [row for row in best_series if row["date"] >= base_start_date] or best_series
+            first_date = series[0]["date"]
+            last_date = series[-1]["date"]
             new_items[key] = {
-                "currency": prev_entry.get("currency") or currency,
-                "inceptionFrom": combined[0]["date"],
-                "asOf": combined[-1]["date"],
-                "series": combined,
+                "currency": currency,
+                "baseStartDate": base_start_date,
+                "inceptionFrom": first_date,
+                "asOf": last_date,
+                "series": series,
             }
+            latest_dates.append(last_date)
             ok_count += 1
-            tag = " [SHORT_HISTORY]" if len(combined) < 30 else ""
-            print(
-                f"[OK:{best_mode}] {key} ({best_id}): {len(combined)} pts "
-                f"({combined[0]['date']} ~ {combined[-1]['date']}){tag}"
-            )
+            print(f"[OK:{best_mode}] {key} ({best_id}): {len(series)} pts ({first_date} ~ {last_date})")
         elif prev_series:
+            # API 暫時抽風時，只保留既有資料，不硬塞假的新時間
+            prev_filtered = [row for row in prev_series if row.get("date", "") >= base_start_date] or prev_series
+            first_date = prev_filtered[0].get("date", "")
+            last_date = prev_filtered[-1].get("date", "")
             new_items[key] = {
                 "currency": prev_entry.get("currency") or currency,
-                "inceptionFrom": prev_series[0].get("date", ""),
-                "asOf": prev_series[-1].get("date", ""),
-                "series": prev_series,
+                "baseStartDate": base_start_date,
+                "inceptionFrom": first_date,
+                "asOf": last_date,
+                "series": prev_filtered,
             }
-            print(f"[KEEP] {key}: empty response, keep {len(prev_series)} pts")
+            if last_date:
+                latest_dates.append(last_date)
+            print(f"[KEEP] {key}: empty response, keep {len(prev_filtered)} pts (asOf={last_date})")
         else:
+            new_items[key] = {
+                "currency": currency,
+                "baseStartDate": base_start_date,
+                "inceptionFrom": None,
+                "asOf": None,
+                "series": [],
+            }
             print(f"[EMPTY] {key}: no data")
         time.sleep(0.4)
 
+    # 規則：最新資料時間必須是實際抓到的最後一筆日期，不寫成執行當下時間
+    real_latest_date = max(latest_dates) if latest_dates else None
+
     output = {
-        "updatedAt": now_tw,
+        "mode": "original_currency_3y_base",
+        "baseStartDate": base_start_date,
+        "latestDataDate": real_latest_date,
+        "updatedAt": real_latest_date,
         "items": new_items,
     }
 
@@ -151,7 +171,7 @@ def main():
     OUT_PATH.write_text(
         json.dumps(output, ensure_ascii=False, indent=2), encoding="utf-8"
     )
-    print(f"Done. Updated {ok_count}/{len(FUNDS)} funds -> {OUT_PATH}")
+    print(f"Done. Updated {ok_count}/{len(FUNDS)} funds | latestDataDate={real_latest_date}")
 
 
 if __name__ == "__main__":
