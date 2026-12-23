@@ -48,14 +48,31 @@ def fetch_fund_history(cnyes_id: str, start_at: int, by: str = "d"):
     if not perfs or not dates or len(perfs) != len(dates):
         return []
 
-    series = []
+    by_date = {}
     for ts, perf in zip(dates, perfs):
         if perf is None:
             continue
-        date_str = datetime.fromtimestamp(int(ts), tz=timezone.utc).strftime("%Y-%m-%d")
-        idx_val = round(100.0 * (1.0 + float(perf) / 100.0), 4)
-        series.append({"date": date_str, "close": idx_val, "adjClose": idx_val})
-    return series
+        try:
+            perf_val = float(perf)
+            ts_int = int(ts)
+        except (TypeError, ValueError):
+            continue
+        date_str = datetime.fromtimestamp(ts_int, tz=timezone.utc).strftime("%Y-%m-%d")
+        idx_val = round(100.0 * (1.0 + perf_val / 100.0), 4)
+        by_date[date_str] = {"date": date_str, "close": idx_val, "adjClose": idx_val}
+
+    return [by_date[d] for d in sorted(by_date.keys())]
+
+
+def merge_series(prev_series, new_series):
+    merged = {}
+    for row in prev_series or []:
+        if isinstance(row, dict) and row.get("date"):
+            merged[row["date"]] = row
+    for row in new_series or []:
+        if isinstance(row, dict) and row.get("date"):
+            merged[row["date"]] = row
+    return [merged[d] for d in sorted(merged.keys())]
 
 
 def main():
@@ -66,7 +83,8 @@ def main():
     existing_items = existing.get("items") if isinstance(existing.get("items"), dict) else {}
     now_tw = datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")
 
-    start_at = int(time.time()) - 3 * 365 * 86400
+    # 拉 5 年起算，讓拉局部時間軸時比較不容易踩到起點斷層
+    start_at = int(time.time()) - 5 * 365 * 86400
     new_items = dict(existing_items)
     ok_count = 0
 
@@ -84,15 +102,17 @@ def main():
                     mode = "w"
 
             if series:
+                combined = merge_series(prev_series, series)
                 new_items[key] = {
                     "currency": prev_entry.get("currency") or currency,
-                    "asOf": series[-1]["date"],
-                    "series": series,
+                    "asOf": combined[-1]["date"],
+                    "series": combined,
                 }
                 ok_count += 1
-                print(f"[OK:{mode}] {key} ({cnyes_id}): {len(series)} pts")
+                warn = " [WARN:SHORT]" if len(combined) < 30 else ""
+                print(f"[OK:{mode}] {key} ({cnyes_id}): {len(combined)} pts{warn}")
             elif prev_series:
-                print(f"[SKIP] {key} ({cnyes_id}): empty response, keep existing")
+                print(f"[SKIP] {key} ({cnyes_id}): empty response, keep existing ({len(prev_series)} pts)")
             else:
                 print(f"[EMPTY] {key} ({cnyes_id}): no data")
         except Exception as e:
