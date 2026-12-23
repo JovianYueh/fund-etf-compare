@@ -19,6 +19,7 @@ FUNDS = {
 
 OUT_PATH = Path("data/funds.json")
 WINDOW_YEARS = 3
+MIN_VALID_POINTS = 30
 
 
 def three_years_ago_start_at() -> tuple[int, str]:
@@ -26,7 +27,6 @@ def three_years_ago_start_at() -> tuple[int, str]:
     try:
         start_dt = now_tw.replace(year=now_tw.year - WINDOW_YEARS)
     except ValueError:
-        # 2/29 閏年防呆
         start_dt = now_tw.replace(year=now_tw.year - WINDOW_YEARS, day=28)
     start_dt = start_dt.replace(hour=0, minute=0, second=0, microsecond=0)
     return int(start_dt.timestamp()), start_dt.strftime("%Y-%m-%d")
@@ -94,6 +94,7 @@ def main():
     for key, (id_candidates, currency) in FUNDS.items():
         prev_entry = existing_items.get(key) if isinstance(existing_items.get(key), dict) else {}
         prev_series = prev_entry.get("series") if isinstance(prev_entry.get("series"), list) else []
+        prev_filtered = [row for row in prev_series if row.get("date", "") >= base_start_date] or prev_series
 
         best_series = []
         best_mode = "d"
@@ -109,30 +110,29 @@ def main():
                     best_series = series
                     best_mode = mode
                     best_id = cid
-                if len(best_series) >= 30:
+                if len(best_series) >= MIN_VALID_POINTS:
                     break
                 time.sleep(0.25)
-            if len(best_series) >= 30:
+            if len(best_series) >= MIN_VALID_POINTS:
                 break
 
-        if best_series:
-            # 過濾掉早於 3 年前基準日的點，維持同一個起跑線
-            series = [row for row in best_series if row["date"] >= base_start_date] or best_series
-            first_date = series[0]["date"]
-            last_date = series[-1]["date"]
+        filtered_new = [row for row in best_series if row["date"] >= base_start_date] if best_series else []
+
+        # 防覆蓋：新抓的點數太少且舊資料明顯更長時，保留舊序列，不讓 1 筆抽風把線圖洗掉
+        if len(filtered_new) >= MIN_VALID_POINTS or (filtered_new and not prev_filtered):
+            first_date = filtered_new[0]["date"]
+            last_date = filtered_new[-1]["date"]
             new_items[key] = {
                 "currency": currency,
                 "baseStartDate": base_start_date,
                 "inceptionFrom": first_date,
                 "asOf": last_date,
-                "series": series,
+                "series": filtered_new,
             }
             latest_dates.append(last_date)
             ok_count += 1
-            print(f"[OK:{best_mode}] {key} ({best_id}): {len(series)} pts ({first_date} ~ {last_date})")
-        elif prev_series:
-            # API 暫時抽風時，只保留既有資料，不硬塞假的新時間
-            prev_filtered = [row for row in prev_series if row.get("date", "") >= base_start_date] or prev_series
+            print(f"[OK:{best_mode}] {key} ({best_id}): {len(filtered_new)} pts ({first_date} ~ {last_date})")
+        elif prev_filtered:
             first_date = prev_filtered[0].get("date", "")
             last_date = prev_filtered[-1].get("date", "")
             new_items[key] = {
@@ -144,7 +144,10 @@ def main():
             }
             if last_date:
                 latest_dates.append(last_date)
-            print(f"[KEEP] {key}: empty response, keep {len(prev_filtered)} pts (asOf={last_date})")
+            print(
+                f"[KEEP_LONG] {key} ({best_id}): api={len(filtered_new)} pts, "
+                f"keep={len(prev_filtered)} pts (asOf={last_date})"
+            )
         else:
             new_items[key] = {
                 "currency": currency,
@@ -156,7 +159,6 @@ def main():
             print(f"[EMPTY] {key}: no data")
         time.sleep(0.4)
 
-    # 規則：最新資料時間必須是實際抓到的最後一筆日期，不寫成執行當下時間
     real_latest_date = max(latest_dates) if latest_dates else None
 
     output = {
