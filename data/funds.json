@@ -1,12 +1,12 @@
 {
   "mode": "original_currency_3y_base",
-  "baseStartDate": "2023-12-24",
+  "baseStartDate": "2023-12-25",
   "latestDataDate": "2026-10-29",
   "updatedAt": "2026-10-29",
   "items": {
     "FUND_AB_TECH_A": {
       "currency": "USD",
-      "baseStartDate": "2023-12-24",
+      "baseStartDate": "2023-12-25",
       "inceptionFrom": "2023-12-26",
       "asOf": "2026-10-29",
       "series": [
@@ -3489,7 +3489,7 @@
     },
     "FUND_AB_HEALTH_A": {
       "currency": "USD",
-      "baseStartDate": "2023-12-24",
+      "baseStartDate": "2023-12-25",
       "inceptionFrom": "2023-12-26",
       "asOf": "2026-10-29",
       "series": [
@@ -6972,15 +6972,10 @@
     },
     "FUND_ALLIANZ_TW_TECH": {
       "currency": "TWD",
-      "baseStartDate": "2023-12-24",
-      "inceptionFrom": "2023-12-24",
+      "baseStartDate": "2023-12-25",
+      "inceptionFrom": "2023-12-25",
       "asOf": "2026-10-29",
       "series": [
-        {
-          "date": "2023-12-24",
-          "close": 113.1278,
-          "adjClose": 113.1278
-        },
         {
           "date": "2023-12-25",
           "close": 114.4921,
@@ -10420,15 +10415,10 @@
     },
     "FUND_ALLIANZ_TW_DAM": {
       "currency": "TWD",
-      "baseStartDate": "2023-12-24",
-      "inceptionFrom": "2023-12-24",
+      "baseStartDate": "2023-12-25",
+      "inceptionFrom": "2023-12-25",
       "asOf": "2026-10-29",
       "series": [
-        {
-          "date": "2023-12-24",
-          "close": 112.7733,
-          "adjClose": 112.7733
-        },
         {
           "date": "2023-12-25",
           "close": 114.37,
@@ -13868,7 +13858,7 @@
     },
     "FUND_AB_US_GROWTH_A": {
       "currency": "USD",
-      "baseStartDate": "2023-12-24",
+      "baseStartDate": "2023-12-25",
       "inceptionFrom": "2023-12-26",
       "asOf": "2026-10-29",
       "series": [
@@ -17351,7 +17341,7 @@
     },
     "FUND_ALLIANZ_INC_AT": {
       "currency": "USD",
-      "baseStartDate": "2023-12-24",
+      "baseStartDate": "2023-12-25",
       "inceptionFrom": "2023-12-26",
       "asOf": "2026-10-29",
       "series": [
@@ -20799,7 +20789,7 @@
     },
     "FUND_AB_US_GROWTH_AP": {
       "currency": "USD",
-      "baseStartDate": "2023-12-24",
+      "baseStartDate": "2023-12-25",
       "inceptionFrom": "2025-09-30",
       "asOf": "2025-09-30",
       "series": [
@@ -20812,7 +20802,7 @@
     },
     "FUND_AB_MULTI_AI": {
       "currency": "USD",
-      "baseStartDate": "2023-12-24",
+      "baseStartDate": "2023-12-25",
       "inceptionFrom": "2023-12-26",
       "asOf": "2026-10-29",
       "series": [
@@ -24095,7 +24085,7 @@
     },
     "FUND_ALLIANZ_INC_AM": {
       "currency": "USD",
-      "baseStartDate": "2023-12-24",
+      "baseStartDate": "2023-12-25",
       "inceptionFrom": "2023-12-26",
       "asOf": "2026-10-29",
       "series": [
@@ -27548,7 +27538,7 @@
     },
     "FUND_JPM_MULTI_USDH": {
       "currency": "USD",
-      "baseStartDate": "2023-12-24",
+      "baseStartDate": "2023-12-25",
       "inceptionFrom": "2023-12-26",
       "asOf": "2026-10-29",
       "series": [
