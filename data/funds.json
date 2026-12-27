@@ -1,20 +1,15 @@
 {
   "mode": "original_currency_3y_base",
-  "baseStartDate": "2023-12-26",
+  "baseStartDate": "2023-12-27",
   "latestDataDate": "2026-10-29",
   "updatedAt": "2026-10-29",
   "items": {
     "FUND_AB_TECH_A": {
       "currency": "USD",
-      "baseStartDate": "2023-12-26",
-      "inceptionFrom": "2023-12-26",
+      "baseStartDate": "2023-12-27",
+      "inceptionFrom": "2023-12-27",
       "asOf": "2026-10-29",
       "series": [
-        {
-          "date": "2023-12-26",
-          "close": 124.2057,
-          "adjClose": 124.2057
-        },
         {
           "date": "2023-12-27",
           "close": 124.4343,
@@ -3489,15 +3484,10 @@
     },
     "FUND_AB_HEALTH_A": {
       "currency": "USD",
-      "baseStartDate": "2023-12-26",
-      "inceptionFrom": "2023-12-26",
+      "baseStartDate": "2023-12-27",
+      "inceptionFrom": "2023-12-27",
       "asOf": "2026-10-29",
       "series": [
-        {
-          "date": "2023-12-26",
-          "close": 110.0507,
-          "adjClose": 110.0507
-        },
         {
           "date": "2023-12-27",
           "close": 110.2655,
@@ -6972,15 +6962,10 @@
     },
     "FUND_ALLIANZ_TW_TECH": {
       "currency": "TWD",
-      "baseStartDate": "2023-12-26",
-      "inceptionFrom": "2023-12-26",
+      "baseStartDate": "2023-12-27",
+      "inceptionFrom": "2023-12-27",
       "asOf": "2026-10-29",
       "series": [
-        {
-          "date": "2023-12-26",
-          "close": 115.2545,
-          "adjClose": 115.2545
-        },
         {
           "date": "2023-12-27",
           "close": 115.1341,
@@ -10410,15 +10395,10 @@
     },
     "FUND_ALLIANZ_TW_DAM": {
       "currency": "TWD",
-      "baseStartDate": "2023-12-26",
-      "inceptionFrom": "2023-12-26",
+      "baseStartDate": "2023-12-27",
+      "inceptionFrom": "2023-12-27",
       "asOf": "2026-10-29",
       "series": [
-        {
-          "date": "2023-12-26",
-          "close": 114.7008,
-          "adjClose": 114.7008
-        },
         {
           "date": "2023-12-27",
           "close": 114.5138,
@@ -13848,15 +13828,10 @@
     },
     "FUND_AB_US_GROWTH_A": {
       "currency": "USD",
-      "baseStartDate": "2023-12-26",
-      "inceptionFrom": "2023-12-26",
+      "baseStartDate": "2023-12-27",
+      "inceptionFrom": "2023-12-27",
       "asOf": "2026-10-29",
       "series": [
-        {
-          "date": "2023-12-26",
-          "close": 114.4631,
-          "adjClose": 114.4631
-        },
         {
           "date": "2023-12-27",
           "close": 114.616,
@@ -17331,15 +17306,10 @@
     },
     "FUND_ALLIANZ_INC_AT": {
       "currency": "USD",
-      "baseStartDate": "2023-12-26",
-      "inceptionFrom": "2023-12-26",
+      "baseStartDate": "2023-12-27",
+      "inceptionFrom": "2023-12-27",
       "asOf": "2026-10-29",
       "series": [
-        {
-          "date": "2023-12-26",
-          "close": 111.1546,
-          "adjClose": 111.1546
-        },
         {
           "date": "2023-12-27",
           "close": 111.3941,
@@ -20779,7 +20749,7 @@
     },
     "FUND_AB_US_GROWTH_AP": {
       "currency": "USD",
-      "baseStartDate": "2023-12-26",
+      "baseStartDate": "2023-12-27",
       "inceptionFrom": "2025-09-30",
       "asOf": "2025-09-30",
       "series": [
@@ -20792,15 +20762,10 @@
     },
     "FUND_AB_MULTI_AI": {
       "currency": "USD",
-      "baseStartDate": "2023-12-26",
-      "inceptionFrom": "2023-12-26",
+      "baseStartDate": "2023-12-27",
+      "inceptionFrom": "2023-12-27",
       "asOf": "2026-10-29",
       "series": [
-        {
-          "date": "2023-12-26",
-          "close": 111.3254,
-          "adjClose": 111.3254
-        },
         {
           "date": "2023-12-27",
           "close": 111.4463,
@@ -24075,15 +24040,10 @@
     },
     "FUND_ALLIANZ_INC_AM": {
       "currency": "USD",
-      "baseStartDate": "2023-12-26",
-      "inceptionFrom": "2023-12-26",
+      "baseStartDate": "2023-12-27",
+      "inceptionFrom": "2023-12-27",
       "asOf": "2026-10-29",
       "series": [
-        {
-          "date": "2023-12-26",
-          "close": 111.1295,
-          "adjClose": 111.1295
-        },
         {
           "date": "2023-12-27",
           "close": 111.3689,
@@ -27528,15 +27488,10 @@
     },
     "FUND_JPM_MULTI_USDH": {
       "currency": "USD",
-      "baseStartDate": "2023-12-26",
-      "inceptionFrom": "2023-12-26",
+      "baseStartDate": "2023-12-27",
+      "inceptionFrom": "2023-12-27",
       "asOf": "2026-10-29",
       "series": [
-        {
-          "date": "2023-12-26",
-          "close": 109.5445,
-          "adjClose": 109.5445
-        },
         {
           "date": "2023-12-27",
           "close": 109.8695,
