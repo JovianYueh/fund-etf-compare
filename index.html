@@ -221,15 +221,15 @@
       display: block; width: 100%; height: 430px;
       background: #0d1420; border-radius: 10px; cursor: crosshair; touch-action: manipulation;
     }
-    canvas.bar-canvas { display: block; width: 100%; height: 320px; background: #0d1420; border-radius: 10px; }
+    canvas.bar-canvas { display: block; width: 100%; height: 340px; background: #0d1420; border-radius: 10px; }
 
     /* 點選線圖跳出的明細小框框 */
     .inspect-pop {
       position: absolute;
       top: 14px;
       right: 14px;
-      min-width: 240px;
-      max-width: min(360px, calc(100% - 28px));
+      min-width: 270px;
+      max-width: min(400px, calc(100% - 28px));
       background: rgba(15, 23, 36, 0.96);
       border: 1px solid rgba(56, 189, 248, 0.45);
       border-radius: 12px;
@@ -254,15 +254,28 @@
       display: inline-flex; align-items: center; justify-content: center;
     }
     .inspect-rows {
-      display: flex; flex-direction: column; gap: 5px;
+      display: flex; flex-direction: column; gap: 6px;
       font-size: 13px; font-weight: 600;
     }
     .inspect-row {
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      display: grid;
+      grid-template-columns: minmax(90px, 1fr) auto auto;
+      align-items: center;
+      gap: 10px;
     }
     .inspect-left {
       display: flex; align-items: center; gap: 7px; min-width: 0;
       overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .inspect-price {
+      color: #eef3f9;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+    }
+    .inspect-pct {
+      font-variant-numeric: tabular-nums;
+      min-width: 64px;
+      text-align: right;
     }
 
     .section-title {
@@ -309,16 +322,10 @@
     .bar-note span { display: inline-flex; align-items: center; gap: 6px; }
     .chip { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
 
-    /* 配息金額計算器分頁樣式（大格子、與線圖頁維持同等份量） */
-    .calc-card {
-      padding: 28px 28px 30px;
-    }
-    .calc-row {
-      margin-bottom: 24px;
-    }
-    .calc-row:last-child {
-      margin-bottom: 0;
-    }
+    /* 配息金額計算器分頁樣式 */
+    .calc-card { padding: 28px 28px 30px; }
+    .calc-row { margin-bottom: 24px; }
+    .calc-row:last-child { margin-bottom: 0; }
     .calc-formula-row {
       display: grid;
       grid-template-columns: 1fr auto 1fr auto 1fr auto 1fr;
@@ -429,11 +436,6 @@
       color: var(--muted);
       margin-top: 6px;
     }
-    .calc-hint {
-      font-size: 12px;
-      color: var(--muted);
-      line-height: 1.45;
-    }
   </style>
 </head>
 <body>
@@ -442,7 +444,7 @@
     <div id="page-chart">
       <div class="top">
         <h1>漲跌幅走勢對比</h1>
-        <div class="meta" id="metaText">原幣漲跌幅 ｜ 區間：1 年 ｜ 最新資料時間 (UTC+8) 載入中…</div>
+        <div class="meta" id="metaText">公告淨值／成交價基準 ｜ 區間：1 年 ｜ 最新資料時間 (UTC+8) 載入中…</div>
       </div>
 
       <div class="card">
@@ -657,6 +659,30 @@
       "美股被動式ETF", "美股主動式ETF", "設定"
     ];
 
+    /* 縮寫對照表：基金依「公司名稱 → 類型/關鍵字 → 英文」，ETF 取代號數字 */
+    const SHORT_LABELS = {
+      FUND_AB_US_GROWTH_AP: "聯博AP",
+      FUND_AB_MULTI_AI: "聯博傘型",
+      FUND_ALLIANZ_INC_AM: "安聯AM",
+      FUND_JPM_MULTI_USDH: "摩根對沖",
+      FUND_ALLIANZ_INC_AT: "安聯AT",
+      FUND_AB_HEALTH_A: "聯博醫療",
+      FUND_AB_TECH_A: "聯博科技",
+      FUND_AB_US_GROWTH_A: "聯博成長",
+      FUND_ALLIANZ_TW_DAM: "安聯大壩",
+      FUND_ALLIANZ_TW_TECH: "安聯台科"
+    };
+
+    function getShortCode(item) {
+      if (!item) return "";
+      if (SHORT_LABELS[item.id]) return SHORT_LABELS[item.id];
+      if (item.symbol) {
+        // 台股 ETF 0050.TW -> 0050；美股 ETF VOO -> VOO
+        return item.symbol.replace(/\.TW$/i, "");
+      }
+      return item.label;
+    }
+
     const CATALOG = [
       { id: "FUND_AB_US_GROWTH_AP", group: "基金", label: "聯博-美國成長基金AP(總報酬月配)級別美元", symbol: null },
       { id: "FUND_AB_MULTI_AI", group: "基金", label: "聯博收益傘型基金之聯博多元資產收益組合基金-AI類型(美元)", symbol: null },
@@ -714,7 +740,7 @@
     ];
 
     /* 配息金額計算器：配息基準選單與自訂儲存 */
-    const DEFAULT_USD_RATE_1Y = 31.5; // 近一年美元對新台幣參考均值，可手動調整
+    const DEFAULT_USD_RATE_1Y = 31.5;
     const DIV_STORAGE_KEY = "fund_compare_custom_div_options_v1";
     const CALC_FUNDS = [
       { id: "FUND_AB_US_GROWTH_AP", label: "聯博-美國成長基金AP(總報酬月配)級別美元", defaults: ["0.8322"] },
@@ -760,10 +786,10 @@
       presentMode: false,
       selectedDate: null,
       slots: [
-        "0050.TW",               // A: 0050 元大台灣50
-        "VOO",                   // B: VOO 先鋒標普500
-        "FUND_ALLIANZ_TW_DAM",   // C: 安聯台灣大壩基金-A類型-新臺幣
-        "FUND_AB_TECH_A",        // D: 聯博-國際科技基金 A股美元
+        "0050.TW",
+        "VOO",
+        "FUND_ALLIANZ_TW_DAM",
+        "FUND_AB_TECH_A",
         "NONE", "NONE", "NONE", "NONE"
       ],
       data: { updatedAt: null, items: {} },
@@ -794,6 +820,13 @@
       const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr || "");
       if (!m) return dateStr || "";
       return `${Number(m[1])}年${Number(m[2])}月${Number(m[3])}日`;
+    }
+
+    function formatPriceNumber(val) {
+      if (val === null || val === undefined || !Number.isFinite(val)) return "—";
+      if (val >= 100) return val.toLocaleString("zh-TW", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      if (val >= 10)  return val.toLocaleString("zh-TW", { minimumFractionDigits: 2, maximumFractionDigits: 3 });
+      return val.toLocaleString("zh-TW", { minimumFractionDigits: 2, maximumFractionDigits: 4 });
     }
 
     function syncSliderUI() {
@@ -873,22 +906,24 @@
 
     function getSeriesForItem(item, cutDate) {
       if (!item || item.id === "NONE") return null;
-      const key = item.symbol || item.id;
-      const entry = state.data.items?.[key];
+      const entry = state.data.items?.[item.id]
+        || (item.symbol ? state.data.items?.[item.symbol] : null);
       if (!entry || !Array.isArray(entry.series) || entry.series.length === 0) return null;
 
       const filtered = entry.series.filter(pt => pt.date >= cutDate);
       const src = filtered.length >= 2 ? filtered : entry.series;
       if (src.length < 2) return null;
 
-      const vals = src.map(pt => Number(pt.adjClose ?? pt.close));
-      const base = vals[0];
-      if (!base) return null;
+      const prices = src.map(pt => Number(pt.close ?? pt.nav ?? pt.adjClose));
+      const base = prices[0];
+      if (!Number.isFinite(base) || base <= 0) return null;
 
-      const pct = vals.map(v => ((v / base) - 1) * 100);
+      const pct = prices.map(v => ((v / base) - 1) * 100);
       return {
         dates: src.map(pt => pt.date),
+        prices,
         pct,
+        lastPrice: prices[prices.length - 1],
         lastPct: pct[pct.length - 1],
         maxPct: Math.max(...pct),
         minPct: Math.min(...pct),
@@ -919,11 +954,18 @@
           const reason = meta.group === "基金" ? "尚未接通歷史淨值" : "尚無價格資料";
           missingRows.push({
             color: COLORS[idx],
-            text: `${SLOT_LABELS[idx]}：${formatItemLabel(meta)}（${reason}）`
+            text: `${SLOT_LABELS[idx]}(${getShortCode(meta)})：${formatItemLabel(meta)}（${reason}）`
           });
           return;
         }
-        active.push({ idx, label: SLOT_LABELS[idx], color: COLORS[idx], meta, series });
+        active.push({
+          idx,
+          label: SLOT_LABELS[idx],
+          shortCode: getShortCode(meta),
+          color: COLORS[idx],
+          meta,
+          series
+        });
       });
       state.activeItems = active;
 
@@ -944,7 +986,7 @@
 
       const timeText = formatUtc8Minute(state.data.updatedAt);
       document.getElementById("metaText").textContent =
-        `原幣漲跌幅 ｜ 區間：${range.label} ｜ 最新資料時間 (UTC+8) ${timeText}`;
+        `公告淨值／成交價基準 ｜ 區間：${range.label} ｜ 最新資料時間 (UTC+8) ${timeText}`;
       document.getElementById("calcMetaText").textContent =
         `最新資料時間 (UTC+8) ${timeText}`;
       document.getElementById("extRangeText").textContent =
@@ -967,16 +1009,18 @@
       document.getElementById("inspectDate").textContent = formatZhDate(targetDate);
       const rows = state.activeItems.map(a => {
         const idx = a.series.dates.indexOf(targetDate);
-        const valText = idx >= 0
+        const priceText = idx >= 0 ? formatPriceNumber(a.series.prices[idx]) : "—";
+        const pctText = idx >= 0
           ? `${a.series.pct[idx] >= 0 ? "+" : ""}${a.series.pct[idx].toFixed(1)}%`
           : "無資料";
         return `
           <div class="inspect-row" style="color:${a.color};">
             <span class="inspect-left">
               <span class="swatch" style="background:${a.color};"></span>
-              <span>${a.label}</span>
+              <span>${a.shortCode}</span>
             </span>
-            <span>${valText}</span>
+            <span class="inspect-price">${priceText}</span>
+            <span class="inspect-pct">${pctText}</span>
           </div>
         `;
       });
@@ -1084,7 +1128,7 @@
       bar.innerHTML = active.map(a =>
         `<div class="legend-item" style="color:${a.color}">
           <span class="swatch" style="background:${a.color}"></span>
-          <span>${a.label}：${formatItemLabel(a.meta)}</span>
+          <span>${a.label}(${a.shortCode})：${formatItemLabel(a.meta)}｜最新 ${formatPriceNumber(a.series.lastPrice)}</span>
         </div>`
       ).join("");
     }
@@ -1097,8 +1141,9 @@
         const cls = p >= 0 ? "pos" : "neg";
         return `
           <div class="stat">
-            <div class="stat-title"><span class="dot" style="background:${a.color}"></span>${a.label} · ${a.meta.id}</div>
+            <div class="stat-title"><span class="dot" style="background:${a.color}"></span>${a.label}(${a.shortCode})</div>
             <div class="stat-val ${cls}">${p >= 0 ? "+" : ""}${p.toFixed(2)}%</div>
+            <div class="stat-sub">最新價格/淨值：${formatPriceNumber(a.series.lastPrice)}</div>
             <div class="stat-sub">最高 ${a.series.maxPct >= 0 ? "+" : ""}${a.series.maxPct.toFixed(2)}% / 最低 ${a.series.minPct >= 0 ? "+" : ""}${a.series.minPct.toFixed(2)}%</div>
             <div class="stat-sub">MDD：${a.series.mdd.toFixed(2)}%｜截至 ${a.series.asOf}</div>
           </div>
@@ -1117,7 +1162,7 @@
       ctx.scale(dpr, dpr);
 
       const W = rect.width, H = rect.height;
-      const pad = { top: 28, right: 20, bottom: 38, left: 62 };
+      const pad = { top: 28, right: 20, bottom: 52, left: 62 };
       const plotW = W - pad.left - pad.right, plotH = H - pad.top - pad.bottom;
       ctx.clearRect(0, 0, W, H);
       if (!active.length) return;
@@ -1152,7 +1197,6 @@
         const hi = a.series.maxPct, lo = a.series.minPct;
         const hiY = yOf(hi), loY = yOf(lo);
 
-        // 台股配色：漲（最高）紅 #f87171、跌（最低）綠 #34d399
         ctx.fillStyle = "#f87171";
         ctx.fillRect(cx - gap - barW, Math.min(zeroY, hiY), barW, Math.abs(zeroY - hiY));
         ctx.fillStyle = "#34d399";
@@ -1171,7 +1215,8 @@
         ctx.fillStyle = a.color;
         ctx.font = "bold 12px sans-serif";
         ctx.textBaseline = "top";
-        ctx.fillText(a.label, cx, H - pad.bottom + 10);
+        const labelLine = `${a.label}(${a.shortCode})`;
+        ctx.fillText(labelLine, cx, H - pad.bottom + 10);
       });
     }
 
@@ -1188,7 +1233,7 @@
       const entry = state.data.items?.[fundId];
       if (!entry || !Array.isArray(entry.series) || !entry.series.length) return null;
       const last = entry.series[entry.series.length - 1];
-      const nav = Number(last.close ?? last.adjClose);
+      const nav = Number(last.close ?? last.nav ?? last.adjClose);
       if (!Number.isFinite(nav) || nav <= 0) return null;
       return { nav, date: entry.asOf || last.date };
     }
@@ -1251,7 +1296,6 @@
       if (pageName === "calc") {
         chartPage.style.display = "none";
         calcPage.style.display = "block";
-        // 若淨值欄位還是空的，切進來時自動再帶入一次最新淨值
         if (!document.getElementById("calcNav").value) {
           onCalcFundChange();
         } else {
@@ -1290,8 +1334,8 @@
       state.data = {
         updatedAt: latestUpdatedAt,
         items: {
-          ...(fundsData.items || {}),
-          ...(pricesData.items || {})
+          ...(pricesData.items || {}),
+          ...(fundsData.items || {})
         }
       };
 
