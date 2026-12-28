@@ -290,13 +290,22 @@
     }
     .legend-item { display: flex; align-items: center; gap: 8px; font-weight: 600; }
     .swatch { width: 14px; height: 4px; border-radius: 2px; flex: 0 0 14px; }
+
+    /* 固定 4 欄（最多 8 檔即上下各 4 張） */
     .stats {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 10px;
+    }
+    @media (max-width: 980px) {
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 560px) {
+      .stats { grid-template-columns: 1fr; }
     }
     .stat {
       background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px;
+      min-width: 0;
     }
     .stat-title { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
     .stat-val { font-size: 20px; font-weight: 700; margin-top: 4px; }
@@ -659,25 +668,24 @@
       "美股被動式ETF", "美股主動式ETF", "設定"
     ];
 
-    /* 縮寫對照表：基金依「公司名稱 → 類型/關鍵字 → 英文」，ETF 取代號數字 */
+    /* 縮寫對照表（更新後） */
     const SHORT_LABELS = {
       FUND_AB_US_GROWTH_AP: "聯博AP",
       FUND_AB_MULTI_AI: "聯博傘型",
       FUND_ALLIANZ_INC_AM: "安聯AM",
       FUND_JPM_MULTI_USDH: "摩根對沖",
       FUND_ALLIANZ_INC_AT: "安聯AT",
-      FUND_AB_HEALTH_A: "聯博醫療",
-      FUND_AB_TECH_A: "聯博科技",
-      FUND_AB_US_GROWTH_A: "聯博成長",
+      FUND_AB_HEALTH_A: "聯博國際醫療",
+      FUND_AB_TECH_A: "聯博國際科技",
+      FUND_AB_US_GROWTH_A: "聯博美國成長",
       FUND_ALLIANZ_TW_DAM: "安聯大壩",
-      FUND_ALLIANZ_TW_TECH: "安聯台科"
+      FUND_ALLIANZ_TW_TECH: "安聯台灣科技"
     };
 
     function getShortCode(item) {
       if (!item) return "";
       if (SHORT_LABELS[item.id]) return SHORT_LABELS[item.id];
       if (item.symbol) {
-        // 台股 ETF 0050.TW -> 0050；美股 ETF VOO -> VOO
         return item.symbol.replace(/\.TW$/i, "");
       }
       return item.label;
@@ -883,7 +891,19 @@
         head.innerHTML = `<span class="dot" style="background:${COLORS[i]}"></span><span>${SLOT_LABELS[i]}</span>`;
 
         const sel = document.createElement("select");
+
+        // （不顯示）永遠放在所有選項的第一個
+        const noneItem = CATALOG.find(x => x.id === "NONE");
+        if (noneItem) {
+          const noneOpt = document.createElement("option");
+          noneOpt.value = noneItem.id;
+          noneOpt.textContent = noneItem.label;
+          if (noneItem.id === state.slots[i]) noneOpt.selected = true;
+          sel.appendChild(noneOpt);
+        }
+
         for (const g of GROUP_ORDER) {
+          if (g === "設定") continue;
           const itemsInGroup = CATALOG.filter(x => x.group === g);
           if (!itemsInGroup.length) continue;
           const og = document.createElement("optgroup");
