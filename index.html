@@ -13,6 +13,8 @@
       --muted: #93a4bc;
       --line: rgba(255, 255, 255, 0.1);
       --accent: #38bdf8;
+      --up: #f87171;
+      --down: #34d399;
     }
     * { box-sizing: border-box; }
     body {
@@ -27,6 +29,9 @@
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline;
       gap: 12px; margin-bottom: 14px;
     }
+    .top-left {
+      display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    }
     h1 { margin: 0; font-size: 24px; letter-spacing: 0.5px; }
     .meta { color: var(--muted); font-size: 13px; }
     .card {
@@ -36,44 +41,84 @@
       padding: 14px;
       margin-bottom: 14px;
     }
-    .toolbar {
-      display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: center; justify-content: space-between;
+
+    /* 主工具列：歸一化起點時間 → 比較區間滑桿 → 簡報模式 → 配息金額計算器 */
+    .toolbar-main {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: stretch;
       margin-bottom: 12px;
     }
-    .toolbar-left {
-      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
-    }
-    .toolbar-right {
-      display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
-      flex: 1 1 430px; justify-content: flex-end;
-    }
-    .seg {
-      display: inline-flex; background: var(--panel-2); border-radius: 10px; padding: 3px; gap: 3px;
+    .norm-box {
+      background: var(--panel-2);
       border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-width: 185px;
+      flex: 0 1 205px;
     }
-    .seg button, .btn {
-      background: transparent; color: var(--muted); border: 0; border-radius: 8px;
-      padding: 7px 12px; font-size: 13px; cursor: pointer; font-weight: 600;
+    .norm-label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 4px;
     }
-    .seg button.active {
-      background: var(--accent); color: #06131d;
-    }
-    .btn {
-      background: var(--panel-2); color: var(--text); border: 1px solid var(--line);
-      white-space: nowrap;
-    }
-    .btn.active {
-      background: var(--accent); color: #06131d; border-color: var(--accent);
+    .norm-val {
+      font-size: 15px;
+      font-weight: 700;
+      color: #7dd3fc;
+      letter-spacing: 0.3px;
     }
 
-    /* 退休金工具風格滑桿（鎖死 7 檔、無下方刻度、右側膠囊顯示） */
+    .btn {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 14px;
+      cursor: pointer;
+      font-weight: 600;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .btn:hover { border-color: rgba(56, 189, 248, 0.55); }
+    .btn.active {
+      background: var(--accent);
+      color: #06131d;
+      border-color: var(--accent);
+    }
+    .btn-primary {
+      background: rgba(56, 189, 248, 0.14);
+      border-color: rgba(56, 189, 248, 0.45);
+      color: #7dd3fc;
+    }
+    .btn-primary:hover {
+      background: var(--accent);
+      color: #06131d;
+    }
+
+    .toolbar-actions {
+      display: flex;
+      gap: 10px;
+      align-items: stretch;
+      flex-wrap: wrap;
+    }
+
+    /* 比較區間滑桿（鎖死 7 檔） */
     .slider-card {
       background: var(--panel-2);
       border: 1px solid var(--line);
       border-radius: 12px;
       padding: 10px 14px;
       flex: 1 1 320px;
-      max-width: 520px;
+      min-width: 260px;
     }
     .slider-head {
       display: flex; justify-content: space-between; align-items: center;
@@ -147,20 +192,27 @@
     }
     .slot-head { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--muted); }
     .dot { width: 10px; height: 10px; border-radius: 50%; flex: 0 0 10px; }
-    select {
+    select, input[type="number"], input[type="text"] {
       width: 100%; background: var(--bg); color: var(--text);
       border: 1px solid var(--line); border-radius: 8px; padding: 7px 8px; font-size: 13px;
+      outline: none;
+    }
+    select:focus, input[type="number"]:focus, input[type="text"]:focus {
+      border-color: var(--accent);
+    }
+    input[readonly] {
+      background: rgba(11, 16, 24, 0.55);
+      color: #7dd3fc;
+      font-weight: 700;
+      cursor: default;
     }
 
     /* 簡報模式收合 */
     body.present-mode .slots,
-    body.present-mode #divSeg,
-    body.present-mode #reloadBtn,
     body.present-mode .slider-sub {
       display: none;
     }
     body.present-mode .slider-card {
-      max-width: none;
       flex: 1 1 360px;
     }
 
@@ -236,8 +288,8 @@
     .stat-title { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
     .stat-val { font-size: 20px; font-weight: 700; margin-top: 4px; }
     .stat-sub { font-size: 12px; color: var(--muted); margin-top: 3px; }
-    .pos { color: #34d399; }
-    .neg { color: #f87171; }
+    .pos { color: var(--up); }
+    .neg { color: var(--down); }
     .warn-list {
       margin-top: 10px;
       padding-top: 8px;
@@ -256,30 +308,152 @@
     }
     .bar-note span { display: inline-flex; align-items: center; gap: 6px; }
     .chip { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+
+    /* 配息金額計算器分頁樣式（大格子、與線圖頁維持同等份量） */
+    .calc-card {
+      padding: 28px 28px 30px;
+    }
+    .calc-row {
+      margin-bottom: 24px;
+    }
+    .calc-row:last-child {
+      margin-bottom: 0;
+    }
+    .calc-formula-row {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr auto 1fr auto 1fr;
+      gap: 14px;
+      align-items: center;
+    }
+    .calc-formula-row-3 {
+      display: grid;
+      grid-template-columns: 1fr auto 1.25fr auto 1fr;
+      gap: 14px;
+      align-items: center;
+    }
+    @media (max-width: 980px) {
+      .calc-formula-row,
+      .calc-formula-row-3 {
+        grid-template-columns: 1fr;
+      }
+      .calc-op {
+        text-align: center;
+        padding: 2px 0;
+      }
+    }
+    .calc-box {
+      background: var(--panel-2);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 18px 20px;
+      min-height: 112px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 10px;
+    }
+    .calc-box.highlight {
+      border-color: rgba(56, 189, 248, 0.5);
+      background: rgba(18, 34, 54, 0.92);
+    }
+    .calc-box label {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .calc-box label .tag {
+      font-size: 12px;
+      font-weight: 600;
+      color: #7dd3fc;
+      background: rgba(56, 189, 248, 0.14);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .calc-box input,
+    .calc-box select {
+      font-size: 22px;
+      font-weight: 700;
+      padding: 14px 16px;
+      border-radius: 10px;
+      height: auto;
+    }
+    .calc-op {
+      font-size: 28px;
+      font-weight: 800;
+      color: var(--accent);
+      user-select: none;
+    }
+    .calc-sub-inline {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .calc-sub-inline input {
+      font-size: 15px;
+      padding: 9px 12px;
+    }
+    .calc-sub-inline button {
+      padding: 10px 14px;
+      font-size: 14px;
+      flex: 0 0 auto;
+    }
+    .calc-result-card {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.16), rgba(18, 26, 38, 0.95));
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      border-radius: 16px;
+      padding: 28px 30px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .calc-result-label {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .calc-result-val {
+      font-size: 46px;
+      font-weight: 800;
+      color: #fde047;
+      letter-spacing: 0.5px;
+      line-height: 1.1;
+    }
+    .calc-result-sub {
+      font-size: 14px;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+    .calc-hint {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
   </style>
 </head>
 <body>
   <div class="wrap">
-    <div class="top">
-      <h1>漲跌幅走勢對比</h1>
-      <div class="meta" id="metaText">原幣漲跌幅 ｜ 區間：1 年 ｜ 最新資料時間 (UTC+8) 載入中…</div>
-    </div>
+    <!-- 主頁面：漲跌幅走勢對比 -->
+    <div id="page-chart">
+      <div class="top">
+        <h1>漲跌幅走勢對比</h1>
+        <div class="meta" id="metaText">原幣漲跌幅 ｜ 區間：1 年 ｜ 最新資料時間 (UTC+8) 載入中…</div>
+      </div>
 
-    <div class="card">
-      <div class="toolbar">
-        <div class="toolbar-left">
-          <div class="seg" id="modeSeg">
-            <button type="button" data-mode="perf" class="active">績效</button>
-            <button type="button" data-mode="nav">淨值</button>
+      <div class="card">
+        <div class="toolbar-main">
+          <!-- 1. 歸一化起點時間 -->
+          <div class="norm-box">
+            <span class="norm-label">歸一化起點時間</span>
+            <span class="norm-val" id="normStartDateText">載入中…</span>
           </div>
-          <div class="seg" id="divSeg">
-            <button type="button" data-div="adj" class="active">含息還原</button>
-            <button type="button" data-div="raw">不含息還原</button>
-          </div>
-          <button type="button" class="btn" id="reloadBtn">重新讀取</button>
-        </div>
 
-        <div class="toolbar-right">
+          <!-- 2. 比較區間滑桿 -->
           <div class="slider-card">
             <div class="slider-head">
               <span class="slider-title">比較區間滑桿</span>
@@ -299,42 +473,158 @@
               <span class="range-badge" id="rangeBadge">1 年</span>
             </div>
           </div>
-          <button type="button" class="btn" id="presentBtn" aria-pressed="false">簡報模式</button>
-        </div>
-      </div>
-      <div class="slots" id="slotGrid"></div>
-    </div>
 
-    <div class="card">
-      <div class="chart-box">
-        <canvas id="chartCanvas" class="line-canvas"></canvas>
-        <div class="inspect-pop" id="inspectPop" hidden>
-          <div class="inspect-head">
-            <span id="inspectDate">日期明細</span>
-            <button type="button" class="inspect-close" id="inspectClose" aria-label="關閉明細">&times;</button>
+          <!-- 3. 簡報模式按鈕 → 4. 配息金額計算器 -->
+          <div class="toolbar-actions">
+            <button type="button" class="btn" id="presentBtn" aria-pressed="false">簡報模式</button>
+            <button type="button" class="btn btn-primary" id="openCalcBtn">配息金額計算器</button>
           </div>
-          <div class="inspect-rows" id="inspectRows"></div>
+        </div>
+        <div class="slots" id="slotGrid"></div>
+      </div>
+
+      <div class="card">
+        <div class="chart-box">
+          <canvas id="chartCanvas" class="line-canvas"></canvas>
+          <div class="inspect-pop" id="inspectPop" hidden>
+            <div class="inspect-head">
+              <span id="inspectDate">日期明細</span>
+              <button type="button" class="inspect-close" id="inspectClose" aria-label="關閉明細">&times;</button>
+            </div>
+            <div class="inspect-rows" id="inspectRows"></div>
+          </div>
+        </div>
+        <div class="legend" id="legendBar"></div>
+        <div class="warn-list" id="warnList"></div>
+      </div>
+
+      <div class="card">
+        <div class="stats" id="statsGrid"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">
+          <h2>設定時間內最高／最低漲跌幅比較</h2>
+          <div class="meta" id="extRangeText">基準：區間起點 0%</div>
+        </div>
+        <div class="chart-box">
+          <canvas id="extBarCanvas" class="bar-canvas"></canvas>
+        </div>
+        <div class="bar-note">
+          <span><i class="chip" style="background:#f87171;"></i>區間最高漲跌幅 %</span>
+          <span><i class="chip" style="background:#34d399;"></i>區間最低漲跌幅 %</span>
         </div>
       </div>
-      <div class="legend" id="legendBar"></div>
-      <div class="warn-list" id="warnList"></div>
     </div>
 
-    <div class="card">
-      <div class="stats" id="statsGrid"></div>
-    </div>
+    <!-- 分頁：配息金額計算器 -->
+    <div id="page-calc" style="display:none;">
+      <div class="top">
+        <div class="top-left">
+          <button type="button" class="btn" id="backToChartBtn">← 回上一頁</button>
+          <h1>配息金額計算器</h1>
+        </div>
+        <div class="meta" id="calcMetaText">最新資料時間 (UTC+8) 載入中…</div>
+      </div>
 
-    <div class="card">
-      <div class="section-title">
-        <h2>設定時間內最高／最低漲跌幅比較</h2>
-        <div class="meta" id="extRangeText">基準：區間起點 0%</div>
-      </div>
-      <div class="chart-box">
-        <canvas id="extBarCanvas" class="bar-canvas"></canvas>
-      </div>
-      <div class="bar-note">
-        <span><i class="chip" style="background:#34d399;"></i>區間最高漲跌幅 %</span>
-        <span><i class="chip" style="background:#f87171;"></i>區間最低漲跌幅 %</span>
+      <div class="card calc-card">
+        <!-- 第一行：A 基金 -->
+        <div class="calc-row">
+          <div class="calc-box">
+            <label for="calcFundSelect">
+              <span>A. 基金</span>
+              <span class="tag">切換自動帶入最新淨值與配息選單</span>
+            </label>
+            <select id="calcFundSelect"></select>
+          </div>
+        </div>
+
+        <!-- 第二行：B 新台幣本金 ÷ C 淨值 ÷ D 美元匯率 = E 可購入單位數 -->
+        <div class="calc-row calc-formula-row">
+          <div class="calc-box">
+            <label for="calcPrincipal">
+              <span>B. 新台幣本金</span>
+              <span class="tag">手動填入</span>
+            </label>
+            <input type="number" id="calcPrincipal" placeholder="請輸入本金（元）" step="10000" min="0" />
+          </div>
+
+          <div class="calc-op">÷</div>
+
+          <div class="calc-box">
+            <label for="calcNav">
+              <span>C. 淨值</span>
+              <span class="tag" id="calcNavDateTag">最新淨值</span>
+            </label>
+            <input type="number" id="calcNav" step="0.0001" min="0" placeholder="自動帶入 / 可手動改" />
+          </div>
+
+          <div class="calc-op">÷</div>
+
+          <div class="calc-box">
+            <label for="calcFxD">
+              <span>D. 美元匯率</span>
+              <span class="tag">近一年均值基準</span>
+            </label>
+            <input type="number" id="calcFxD" step="0.01" min="0" />
+          </div>
+
+          <div class="calc-op">=</div>
+
+          <div class="calc-box highlight">
+            <label for="calcUnitsE">
+              <span>E. 可購入單位數</span>
+              <span class="tag">自動計算</span>
+            </label>
+            <input type="text" id="calcUnitsE" value="0.00" readonly />
+          </div>
+        </div>
+
+        <!-- 第三行：E 單位數 × F 每單位配息金額 × G 匯率 -->
+        <div class="calc-row calc-formula-row-3">
+          <div class="calc-box highlight">
+            <label for="calcUnitsE2">
+              <span>E. 單位數</span>
+              <span class="tag">連動上一行</span>
+            </label>
+            <input type="text" id="calcUnitsE2" value="0.00" readonly />
+          </div>
+
+          <div class="calc-op">×</div>
+
+          <div class="calc-box">
+            <label for="calcDivSelect">
+              <span>F. 每單位配息金額</span>
+              <span class="tag">可選 / 可新增</span>
+            </label>
+            <select id="calcDivSelect"></select>
+            <div class="calc-sub-inline">
+              <input type="number" id="calcNewDivInput" step="0.0001" min="0" placeholder="輸入新配息金額新增" />
+              <button type="button" class="btn btn-primary" id="calcAddDivBtn">＋新增</button>
+            </div>
+          </div>
+
+          <div class="calc-op">×</div>
+
+          <div class="calc-box">
+            <label for="calcFxG">
+              <span>G. 匯率</span>
+              <span class="tag">連動 D / 可手動改</span>
+            </label>
+            <input type="number" id="calcFxG" step="0.01" min="0" />
+          </div>
+        </div>
+
+        <!-- 第四行：= H 每月新台幣配息金額 -->
+        <div class="calc-row">
+          <div class="calc-result-card">
+            <div>
+              <div class="calc-result-label">= H. 每月新台幣配息金額</div>
+              <div class="calc-result-sub" id="calcFormulaSummary">請輸入 B 新台幣本金以計算預估月配息</div>
+            </div>
+            <div class="calc-result-val" id="calcResultH">NT$ 0</div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -423,23 +713,64 @@
       { id: "NONE", group: "設定", label: "（不顯示）", symbol: null }
     ];
 
+    /* 配息金額計算器：配息基準選單與自訂儲存 */
+    const DEFAULT_USD_RATE_1Y = 31.5; // 近一年美元對新台幣參考均值，可手動調整
+    const DIV_STORAGE_KEY = "fund_compare_custom_div_options_v1";
+    const CALC_FUNDS = [
+      { id: "FUND_AB_US_GROWTH_AP", label: "聯博-美國成長基金AP(總報酬月配)級別美元", defaults: ["0.8322"] },
+      { id: "FUND_AB_MULTI_AI", label: "聯博收益傘型基金之聯博多元資產收益組合基金-AI類型(美元)", defaults: ["0.0750"] },
+      { id: "FUND_ALLIANZ_INC_AM", label: "安聯收益成長基金-AM穩定月收類股(美元)", defaults: ["0.060", "0.055"] },
+      { id: "FUND_JPM_MULTI_USDH", label: "摩根投資基金-多重收益基金-JPM多重收益(美元對沖)-A股(穩定月配)", defaults: ["0.5860", "0.5970", "0.6090", "0.6850", "0.6920", "0.6930", "0.6900", "0.6960", "0.6720", "0.6800"] }
+    ];
+
+    function loadCustomDivMap() {
+      try {
+        const raw = localStorage.getItem(DIV_STORAGE_KEY);
+        return raw ? JSON.parse(raw) : {};
+      } catch (_) {
+        return {};
+      }
+    }
+
+    function saveCustomDivMap(map) {
+      try {
+        localStorage.setItem(DIV_STORAGE_KEY, JSON.stringify(map));
+      } catch (_) {}
+    }
+
+    const customDivMap = loadCustomDivMap();
+
+    function getDivOptionsForFund(fundId) {
+      const meta = CALC_FUNDS.find(f => f.id === fundId);
+      const base = meta ? [...meta.defaults] : [];
+      const extra = Array.isArray(customDivMap[fundId]) ? customDivMap[fundId] : [];
+      const seen = new Set();
+      const merged = [];
+      for (const v of [...base, ...extra]) {
+        const key = String(v).trim();
+        if (!key || seen.has(key)) continue;
+        seen.add(key);
+        merged.push(key);
+      }
+      return merged;
+    }
+
     const state = {
-      mode: "perf",
-      divMode: "adj",
       rangeIndex: 2,
       presentMode: false,
       selectedDate: null,
       slots: [
-  "0050.TW",               // A: 0050 元大台灣50
-  "VOO",                   // B: VOO 先鋒標普500
-  "FUND_ALLIANZ_TW_DAM",   // C: 安聯台灣大壩基金-A類型-新臺幣
-  "FUND_AB_TECH_A",        // D: 聯博-國際科技基金 A股美元
-  "NONE", "NONE", "NONE", "NONE"
-],
+        "0050.TW",               // A: 0050 元大台灣50
+        "VOO",                   // B: VOO 先鋒標普500
+        "FUND_ALLIANZ_TW_DAM",   // C: 安聯台灣大壩基金-A類型-新臺幣
+        "FUND_AB_TECH_A",        // D: 聯博-國際科技基金 A股美元
+        "NONE", "NONE", "NONE", "NONE"
+      ],
       data: { updatedAt: null, items: {} },
       fetchError: "",
       chartGeom: null,
-      activeItems: []
+      activeItems: [],
+      fxGManual: false
     };
 
     function currentRange() {
@@ -540,15 +871,6 @@
       }
     }
 
-    function syncDivButtons() {
-      const isNav = state.mode === "nav";
-      document.querySelectorAll("#divSeg button").forEach(btn => {
-        btn.disabled = isNav;
-        btn.style.opacity = isNav ? "0.45" : "1";
-        btn.classList.toggle("active", !isNav && btn.dataset.div === state.divMode);
-      });
-    }
-
     function getSeriesForItem(item, cutDate) {
       if (!item || item.id === "NONE") return null;
       const key = item.symbol || item.id;
@@ -559,8 +881,7 @@
       const src = filtered.length >= 2 ? filtered : entry.series;
       if (src.length < 2) return null;
 
-      const useAdj = state.mode === "perf" && state.divMode === "adj";
-      const vals = src.map(pt => Number(useAdj ? (pt.adjClose ?? pt.close) : pt.close));
+      const vals = src.map(pt => Number(pt.adjClose ?? pt.close));
       const base = vals[0];
       if (!base) return null;
 
@@ -577,7 +898,6 @@
     }
 
     function render() {
-      syncDivButtons();
       syncSliderUI();
 
       const range = currentRange();
@@ -587,6 +907,7 @@
         if (v?.asOf && v.asOf > latestAsOf) latestAsOf = v.asOf;
       });
       const cutDate = cutoffDateByMonths(range.months, latestAsOf);
+      document.getElementById("normStartDateText").textContent = formatZhDate(cutDate);
 
       const active = [];
       const missingRows = [];
@@ -624,6 +945,8 @@
       const timeText = formatUtc8Minute(state.data.updatedAt);
       document.getElementById("metaText").textContent =
         `原幣漲跌幅 ｜ 區間：${range.label} ｜ 最新資料時間 (UTC+8) ${timeText}`;
+      document.getElementById("calcMetaText").textContent =
+        `最新資料時間 (UTC+8) ${timeText}`;
       document.getElementById("extRangeText").textContent =
         `區間：${range.label}（自 ${cutDate} 起算 0%）`;
     }
@@ -683,6 +1006,7 @@
       const canvas = document.getElementById("chartCanvas");
       const dpr = window.devicePixelRatio || 1;
       const rect = canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
       canvas.width = Math.round(rect.width * dpr);
       canvas.height = Math.round(rect.height * dpr);
       const ctx = canvas.getContext("2d");
@@ -786,6 +1110,7 @@
       const canvas = document.getElementById("extBarCanvas");
       const dpr = window.devicePixelRatio || 1;
       const rect = canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
       canvas.width = Math.round(rect.width * dpr);
       canvas.height = Math.round(rect.height * dpr);
       const ctx = canvas.getContext("2d");
@@ -827,18 +1152,19 @@
         const hi = a.series.maxPct, lo = a.series.minPct;
         const hiY = yOf(hi), loY = yOf(lo);
 
-        ctx.fillStyle = "#34d399";
-        ctx.fillRect(cx - gap - barW, Math.min(zeroY, hiY), barW, Math.abs(zeroY - hiY));
+        // 台股配色：漲（最高）紅 #f87171、跌（最低）綠 #34d399
         ctx.fillStyle = "#f87171";
+        ctx.fillRect(cx - gap - barW, Math.min(zeroY, hiY), barW, Math.abs(zeroY - hiY));
+        ctx.fillStyle = "#34d399";
         ctx.fillRect(cx + gap, Math.min(zeroY, loY), barW, Math.abs(zeroY - loY));
 
         ctx.font = "11px sans-serif";
         ctx.textAlign = "center";
-        ctx.fillStyle = "#34d399";
+        ctx.fillStyle = "#f87171";
         ctx.textBaseline = hi >= 0 ? "bottom" : "top";
         ctx.fillText(`${hi >= 0 ? "+" : ""}${hi.toFixed(1)}%`, cx - gap - barW / 2, hiY + (hi >= 0 ? -3 : 3));
 
-        ctx.fillStyle = "#f87171";
+        ctx.fillStyle = "#34d399";
         ctx.textBaseline = lo >= 0 ? "bottom" : "top";
         ctx.fillText(`${lo >= 0 ? "+" : ""}${lo.toFixed(1)}%`, cx + gap + barW / 2, loY + (lo >= 0 ? -3 : 3));
 
@@ -847,6 +1173,95 @@
         ctx.textBaseline = "top";
         ctx.fillText(a.label, cx, H - pad.bottom + 10);
       });
+    }
+
+    /* 配息金額計算器邏輯 */
+    function initCalcUI() {
+      const fundSel = document.getElementById("calcFundSelect");
+      fundSel.innerHTML = CALC_FUNDS.map(f => `<option value="${f.id}">${f.label}</option>`).join("");
+      document.getElementById("calcFxD").value = String(DEFAULT_USD_RATE_1Y);
+      document.getElementById("calcFxG").value = String(DEFAULT_USD_RATE_1Y);
+      onCalcFundChange();
+    }
+
+    function getLatestNavForFund(fundId) {
+      const entry = state.data.items?.[fundId];
+      if (!entry || !Array.isArray(entry.series) || !entry.series.length) return null;
+      const last = entry.series[entry.series.length - 1];
+      const nav = Number(last.close ?? last.adjClose);
+      if (!Number.isFinite(nav) || nav <= 0) return null;
+      return { nav, date: entry.asOf || last.date };
+    }
+
+    function rebuildCalcDivSelect(fundId, selectedVal) {
+      const divSel = document.getElementById("calcDivSelect");
+      const opts = getDivOptionsForFund(fundId);
+      divSel.innerHTML = opts.map(v => `<option value="${v}">${v}</option>`).join("");
+      if (selectedVal && opts.includes(String(selectedVal))) {
+        divSel.value = String(selectedVal);
+      }
+    }
+
+    function onCalcFundChange() {
+      const fundId = document.getElementById("calcFundSelect").value;
+      const latest = getLatestNavForFund(fundId);
+      const navInput = document.getElementById("calcNav");
+      const navTag = document.getElementById("calcNavDateTag");
+      if (latest) {
+        navInput.value = String(latest.nav);
+        navTag.textContent = `最新 ${latest.date}`;
+      } else {
+        navInput.value = "";
+        navTag.textContent = "尚無淨值 / 請手動填入";
+      }
+      rebuildCalcDivSelect(fundId);
+      updateCalc();
+    }
+
+    function updateCalc() {
+      const B = Number(document.getElementById("calcPrincipal").value || 0);
+      const C = Number(document.getElementById("calcNav").value || 0);
+      const D = Number(document.getElementById("calcFxD").value || 0);
+      const F = Number(document.getElementById("calcDivSelect").value || 0);
+      const G = Number(document.getElementById("calcFxG").value || 0);
+
+      let E = 0;
+      if (B > 0 && C > 0 && D > 0) {
+        E = B / C / D;
+      }
+      const H = E * F * G;
+
+      const eText = E.toLocaleString("zh-TW", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      document.getElementById("calcUnitsE").value = eText;
+      document.getElementById("calcUnitsE2").value = eText;
+      document.getElementById("calcResultH").textContent =
+        `NT$ ${Math.round(H).toLocaleString("zh-TW")}`;
+
+      const summary = document.getElementById("calcFormulaSummary");
+      if (B <= 0 || C <= 0 || D <= 0) {
+        summary.textContent = "請輸入 B 新台幣本金、C 淨值與 D 美元匯率以計算預估月配息";
+      } else {
+        summary.textContent = `${eText} 單位 × ${F} × ${G} ≒ NT$ ${Math.round(H).toLocaleString("zh-TW")} / 月`;
+      }
+    }
+
+    function switchPage(pageName) {
+      const chartPage = document.getElementById("page-chart");
+      const calcPage = document.getElementById("page-calc");
+      if (pageName === "calc") {
+        chartPage.style.display = "none";
+        calcPage.style.display = "block";
+        // 若淨值欄位還是空的，切進來時自動再帶入一次最新淨值
+        if (!document.getElementById("calcNav").value) {
+          onCalcFundChange();
+        } else {
+          updateCalc();
+        }
+      } else {
+        calcPage.style.display = "none";
+        chartPage.style.display = "block";
+        render();
+      }
     }
 
     async function loadData() {
@@ -879,9 +1294,12 @@
           ...(pricesData.items || {})
         }
       };
+
+      onCalcFundChange();
       render();
     }
 
+    /* 事件綁定 */
     document.getElementById("chartCanvas").addEventListener("pointerdown", e => {
       if (!state.chartGeom || !state.chartGeom.allDates.length) return;
       const rect = e.currentTarget.getBoundingClientRect();
@@ -907,34 +1325,52 @@
       render();
     });
 
-    document.querySelectorAll("#modeSeg button").forEach(btn => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll("#modeSeg button").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-        state.mode = btn.dataset.mode;
-        render();
-      });
-    });
-
-    document.querySelectorAll("#divSeg button").forEach(btn => {
-      btn.addEventListener("click", () => {
-        if (state.mode === "nav") return;
-        document.querySelectorAll("#divSeg button").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-        state.divMode = btn.dataset.div;
-        render();
-      });
-    });
+    document.getElementById("openCalcBtn").addEventListener("click", () => switchPage("calc"));
+    document.getElementById("backToChartBtn").addEventListener("click", () => switchPage("chart"));
 
     document.getElementById("rangeSlider").addEventListener("input", e => {
       state.rangeIndex = Number(e.target.value);
       render();
     });
 
-    document.getElementById("reloadBtn").addEventListener("click", loadData);
-    window.addEventListener("resize", render);
+    document.getElementById("calcFundSelect").addEventListener("change", onCalcFundChange);
+    document.getElementById("calcPrincipal").addEventListener("input", updateCalc);
+    document.getElementById("calcNav").addEventListener("input", updateCalc);
+    document.getElementById("calcFxD").addEventListener("input", e => {
+      if (!state.fxGManual) {
+        document.getElementById("calcFxG").value = e.target.value;
+      }
+      updateCalc();
+    });
+    document.getElementById("calcFxG").addEventListener("input", () => {
+      state.fxGManual = true;
+      updateCalc();
+    });
+    document.getElementById("calcDivSelect").addEventListener("change", updateCalc);
+    document.getElementById("calcAddDivBtn").addEventListener("click", () => {
+      const input = document.getElementById("calcNewDivInput");
+      const raw = input.value.trim();
+      const num = Number(raw);
+      if (!raw || !Number.isFinite(num) || num <= 0) return;
+      const fundId = document.getElementById("calcFundSelect").value;
+      if (!Array.isArray(customDivMap[fundId])) customDivMap[fundId] = [];
+      if (!customDivMap[fundId].includes(raw)) {
+        customDivMap[fundId].push(raw);
+        saveCustomDivMap(customDivMap);
+      }
+      rebuildCalcDivSelect(fundId, raw);
+      input.value = "";
+      updateCalc();
+    });
+
+    window.addEventListener("resize", () => {
+      if (document.getElementById("page-chart").style.display !== "none") {
+        render();
+      }
+    });
 
     buildSlotsUI();
+    initCalcUI();
     loadData();
   </script>
 </body>
